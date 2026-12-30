@@ -186,6 +186,30 @@
   .user-list{max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:8px}
   .user-row{background:#0e1420;border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
   .pill.user-pill{background:rgba(56,189,248,.16);color:#7dd3fc;border-color:rgba(56,189,248,.42)}
+  .adm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+  .adm-stat{background:#0b1019;border:1px solid var(--border);border-radius:9px;padding:7px 9px;text-align:center}
+  .adm-stat strong{display:block;font-size:16px;font-weight:800}
+  .adm-stat span{font-size:10.5px;color:var(--muted)}
+  .adm-stat.st-ok strong{color:#34d399}.adm-stat.st-warn strong{color:#fbbf24}.adm-stat.st-exp strong{color:#f87171}
+  .adm-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:7px}
+  .adm-tools input{flex:1;min-width:130px;background:#0b1019;border:1px solid #334155;color:var(--text);border-radius:7px;padding:5px 9px;font-size:11.5px}
+  .user-list{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .user-row{background:#0e1420;border:1px solid var(--border);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:11.5px}
+  .user-row.is-exp{border-color:rgba(239,68,68,.38);opacity:.85}
+  .user-row.is-soon{border-color:rgba(245,158,11,.5)}
+  .user-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .u-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800}
+  .u-badge.ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
+  .u-badge.soon{background:rgba(245,158,11,.2);color:#fde68a;border:1px solid rgba(245,158,11,.5)}
+  .u-badge.exp{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+  .adm-edit-box{display:none;background:#0b1220;border:1px solid #f59e0b;border-radius:11px;padding:11px;margin-top:10px}
+  .adm-edit-box.open{display:block}
+  .adm-qbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}
+  @media(max-width:480px){.adm-qbtns{grid-template-columns:repeat(2,1fr)}}
+  .adm-preview{background:#111b2e;border:1px solid rgba(56,189,248,.4);border-radius:8px;padding:7px 9px;font-size:11.5px;color:#bae6fd;margin:7px 0}
+  .adm-toast{display:none;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.5);color:#6ee7b7;border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:700;margin-bottom:8px;text-align:center}
+  .adm-toast.show{display:block}
+
 
   /* === SEMBUNYIKAN SEMUA TULISAN KETERANGAN DI BAWAH PAPAN & BAWAH TOMBOL PENCARIAN === */
   #playStatus, #branchBox, .files-bar, #badges, .fen-row,
@@ -224,14 +248,22 @@
 <!-- PANEL ADMIN PEMBUAT ID & LIMIT MASA AKTIF -->
 <div id="adminModal" class="admin-modal">
   <div class="admin-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="font-size:15px;color:#fbbf24;">🔐 Panel Admin — Buat ID &amp; Limit Masa Aktif</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="font-size:15px;color:#fbbf24;">🔐 Panel Admin — Kelola Member &amp; Masa Aktif</h3>
       <button class="danger" style="padding:4px 9px;" onclick="closeAdminPanel()">✕ Tutup</button>
     </div>
-    <div style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">
-      Buat ID login dengan batas pemakaian (7 hari, 1 bulan, 3 bulan, atau custom). Kode akses otomatis terenkripsi — langsung jalan saat web dibagikan lewat <strong>GitHub Pages / Netlify</strong> tanpa perlu server!
+    <div id="admToast" class="adm-toast"></div>
+
+    <!-- RINGKASAN STATUS MEMBER -->
+    <div class="adm-stats">
+      <div class="adm-stat st-ok"><strong id="admCntActive">0</strong><span>🟢 Aktif</span></div>
+      <div class="adm-stat st-warn"><strong id="admCntSoon">0</strong><span>🟠 Hampir Habis (≤3h)</span></div>
+      <div class="adm-stat st-exp"><strong id="admCntExp">0</strong><span>🔴 Habis</span></div>
     </div>
-    <div class="set-grid">
+
+    <!-- BUAT ID BARU -->
+    <div class="sec" style="margin-top:4px;color:#fde68a;"><span>➕ Buat ID Member Baru</span></div>
+    <div class="set-grid" style="margin-bottom:6px;">
       <div class="auth-fld" style="margin:0;">
         <label>🆔 ID Pengguna Baru</label>
         <input id="admNewId" type="text" placeholder="Contoh: MEMBER01">
@@ -250,27 +282,69 @@
         </select>
       </div>
     </div>
-    <div id="admCustomWrap" class="auth-fld" style="display:none;margin-top:8px;">
+    <div id="admCustomWrap" class="auth-fld" style="display:none;margin-top:6px;">
       <label>📅 Jumlah Hari Custom</label>
       <input id="admCustomDays" type="number" min="1" max="3650" value="30" placeholder="Misal: 45">
     </div>
-    <button class="primary" style="width:100%;margin-top:8px;" onclick="generateUserAccess()">✨ Buat ID &amp; Kode Akses</button>
+    <button class="primary" style="width:100%;margin-top:4px;" onclick="generateUserAccess()">✨ Buat ID &amp; Kode Akses</button>
 
+    <!-- OUTPUT KODE BARU / HASIL EDIT -->
     <div id="admOut" class="admin-out">
-      <div style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">✅ ID Berhasil Dibuat!</div>
+      <div id="admOutTitle" style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">✅ ID Berhasil Dibuat!</div>
       <div id="admOutMeta" style="font-size:11.5px;color:#cbd5e1;"></div>
       <div class="admin-code" id="admOutCode"></div>
-      <div class="grp" style="margin-top:6px;">
+      <div style="font-size:10.5px;color:#94a3b8;margin-bottom:5px;">Kirim kode atau link baru di atas ke member agar masa aktif barunya langsung berlaku.</div>
+      <div class="grp">
         <button class="success" onclick="copyAdminText('cred')">📋 Salin ID + Kode</button>
         <button class="info" onclick="copyAdminText('link')">🔗 Salin Link Login Otomatis</button>
       </div>
     </div>
 
-    <div class="sec" style="margin-top:14px;"><span>📋 Riwayat ID yang Dibuat di Perangkat Ini</span></div>
+    <!-- KOTAK EDIT / TAMBAH MASA AKTIF (AKUMULATIF) -->
+    <div id="admEditBox" class="adm-edit-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="color:#fde68a;font-size:12.5px;">✏️ Edit / Tambah Masa Aktif: <span id="admEditId" style="color:#7dd3fc;">-</span></strong>
+        <button class="danger" style="padding:2px 7px;font-size:10.5px;" onclick="closeEditUser()">Batal</button>
+      </div>
+      <div id="admEditCur" style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;"></div>
+      <div style="font-size:11px;color:#94a3b8;font-weight:700;">Tambah cepat (sisa lama + masa baru):</div>
+      <div class="adm-qbtns">
+        <button type="button" class="success" onclick="setEditAddDays(1)">+1 Hari</button>
+        <button type="button" class="success" onclick="setEditAddDays(7)">+1 Minggu (7h)</button>
+        <button type="button" class="success" onclick="setEditAddDays(14)">+2 Minggu (14h)</button>
+        <button type="button" class="success" onclick="setEditAddDays(30)">+1 Bulan (30h)</button>
+      </div>
+      <div class="set-grid" style="margin-bottom:4px;">
+        <div class="auth-fld" style="margin:0;">
+          <label>➕ Tambah / ➖ Kurangi Hari</label>
+          <input id="admEditDelta" type="number" value="7" oninput="updateEditPreview()" placeholder="Misal: 7 atau -3">
+        </div>
+        <div class="auth-fld" style="margin:0;">
+          <label>⚙️ Mode Hitung</label>
+          <select id="admEditMode" onchange="updateEditPreview()">
+            <option value="add" selected>Akumulatif (Sisa + Tambahan)</option>
+            <option value="reset">Reset dari Hari Ini</option>
+          </select>
+        </div>
+      </div>
+      <div id="admEditPreview" class="adm-preview"></div>
+      <button class="primary" style="width:100%;padding:9px;" onclick="applyEditUser()">💾 Simpan Masa Aktif &amp; Buat Kode Baru</button>
+    </div>
+
+    <!-- DAFTAR MEMBER AKTIF & SISA WAKTU -->
+    <div class="sec" style="margin-top:12px;">
+      <span>👥 Daftar Member &amp; Sisa Masa Aktif (<span id="admTotalList">0</span>)</span>
+      <button style="padding:2px 7px;font-size:10.5px;" onclick="renderAdminUsers()">🔄 Refresh</button>
+    </div>
+    <div class="adm-tools">
+      <input id="admSearch" type="text" placeholder="Cari ID member..." oninput="renderAdminUsers()">
+      <button type="button" class="bf-btn on" id="afAll" onclick="setAdmFilter('all')">Semua</button>
+      <button type="button" class="bf-btn" id="afActive" onclick="setAdmFilter('active')">🟢 Aktif</button>
+      <button type="button" class="bf-btn" id="afExp" onclick="setAdmFilter('expired')">🔴 Habis</button>
+    </div>
     <div id="admUserList" class="user-list"></div>
   </div>
 </div>
-
 
 <header>
   <div class="brand">
@@ -4229,12 +4303,32 @@ window.onunhandledrejection = function(e) {
            ((h2 >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(0, 4));
   }
 
-  function makeAccessKey(id, days) {
+  function makeAccessKeyFromExp(id, expMsRaw) {
     const idUp = id.trim().toUpperCase().replace(/[^A-Z0-9_.-]/g, '');
-    const expMs = Date.now() + Math.max(1, days) * 86400000;
-    const exp36 = Math.floor(expMs / 1000).toString(36).toUpperCase();
-    const sig = signToken(idUp, Math.floor(expMs / 1000) * 1000);
-    return { id: idUp, expMs: Math.floor(expMs / 1000) * 1000, key: exp36 + '-' + sig };
+    const expSec = Math.floor(expMsRaw / 1000);
+    const expMs = expSec * 1000;
+    const exp36 = expSec.toString(36).toUpperCase();
+    const sig = signToken(idUp, expMs);
+    return { id: idUp, expMs, key: exp36 + '-' + sig };
+  }
+
+  function makeAccessKey(id, days) {
+    return makeAccessKeyFromExp(id, Date.now() + Math.max(1, days) * 86400000);
+  }
+
+  function fmtRemaining(expMs) {
+    const diff = expMs - Date.now();
+    if (diff <= 0) {
+      const agoD = Math.floor(Math.abs(diff) / 86400000);
+      const agoH = Math.floor((Math.abs(diff) % 86400000) / 3600000);
+      return agoD > 0 ? `Habis ${agoD} hari lalu` : `Habis ${Math.max(1, agoH)} jam lalu`;
+    }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    if (d >= 1) return h > 0 ? `Sisa ${d} hari ${h} jam` : `Sisa ${d} hari`;
+    if (h >= 1) return `Sisa ${h} jam ${m} mnt`;
+    return `Sisa ${Math.max(1, m)} menit`;
   }
 
   function verifyAccessKey(id, key) {
@@ -4274,6 +4368,14 @@ window.onunhandledrejection = function(e) {
     else { el.textContent = ''; el.classList.remove('show'); }
   }
 
+  let admToastTimer = null;
+  function showAdmToast(msg) {
+    const el = $('admToast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    if (admToastTimer) clearTimeout(admToastTimer);
+    admToastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
   function applySessionUI(sess) {
     const gate = $('authGate'), up = $('userPill'), ba = $('btnAdmin'), bl = $('btnLogout');
     if (!sess) {
@@ -4291,9 +4393,8 @@ window.onunhandledrejection = function(e) {
       if (sess.isAdmin) {
         up.textContent = '👑 ADMIN (Tanpa Batas)';
       } else {
-        const remDays = Math.max(1, Math.ceil((sess.expMs - Date.now()) / 86400000));
         const expStr = new Date(sess.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-        up.textContent = `👤 ${sess.id} • Sisa ${remDays} hari (s/d ${expStr})`;
+        up.textContent = `👤 ${sess.id} • ${fmtRemaining(sess.expMs)} (s/d ${expStr})`;
       }
     }
   }
@@ -4316,9 +4417,10 @@ window.onunhandledrejection = function(e) {
     applySessionUI(null);
   };
 
-  let lastGenCred = null;
+  let lastGenCred = null, admFilter = 'all', editUserIdx = -1;
   window.openAdminPanel = function() {
     if ($('adminModal')) $('adminModal').classList.add('open');
+    closeEditUser();
     renderAdminUsers();
   };
   window.closeAdminPanel = function() {
@@ -4328,46 +4430,197 @@ window.onunhandledrejection = function(e) {
     const w = $('admCustomWrap');
     if (w && $('admDur')) w.style.display = $('admDur').value === 'custom' ? 'block' : 'none';
   };
+  window.setAdmFilter = function(flt) {
+    admFilter = flt || 'all';
+    ['afAll', 'afActive', 'afExp'].forEach(id => {
+      const b = $(id);
+      if (b) b.classList.toggle('on', (id === 'afAll' && admFilter === 'all') || (id === 'afActive' && admFilter === 'active') || (id === 'afExp' && admFilter === 'expired'));
+    });
+    renderAdminUsers();
+  };
 
   function getAdminUsers() {
     try { return JSON.parse(localStorage.getItem(AUTH_HIST_KEY) || '[]'); } catch (e) { return []; }
   }
   function saveAdminUsers(arr) {
-    try { localStorage.setItem(AUTH_HIST_KEY, JSON.stringify(arr.slice(0, 60))); } catch (e) {}
+    try { localStorage.setItem(AUTH_HIST_KEY, JSON.stringify(arr.slice(0, 120))); } catch (e) {}
   }
 
-  function renderAdminUsers() {
+  window.renderAdminUsers = function() {
     const el = $('admUserList'); if (!el) return;
     const list = getAdminUsers();
-    if (!list.length) { el.innerHTML = '<div style="font-size:11px;color:#64748b;">Belum ada ID yang dibuat.</div>'; return; }
+    const now = Date.now();
+    let cntActive = 0, cntSoon = 0, cntExp = 0;
+    list.forEach(u => {
+      const diff = u.expMs - now;
+      if (diff <= 0) cntExp++;
+      else {
+        cntActive++;
+        if (diff <= 3 * 86400000) cntSoon++;
+      }
+    });
+    if ($('admCntActive')) $('admCntActive').textContent = cntActive;
+    if ($('admCntSoon')) $('admCntSoon').textContent = cntSoon;
+    if ($('admCntExp')) $('admCntExp').textContent = cntExp;
+    if ($('admTotalList')) $('admTotalList').textContent = list.length;
+
+    const q = ($('admSearch') ? $('admSearch').value : '').trim().toUpperCase();
+    const filtered = list.map((u, idx) => ({ u, idx })).filter(({ u }) => {
+      const isAct = u.expMs > now;
+      if (admFilter === 'active' && !isAct) return false;
+      if (admFilter === 'expired' && isAct) return false;
+      if (q && u.id.indexOf(q) < 0) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      el.innerHTML = `<div style="font-size:11px;color:#64748b;padding:8px;text-align:center;">${list.length ? 'Tidak ada member yang cocok dengan filter.' : 'Belum ada ID member yang dibuat.'}</div>`;
+      return;
+    }
     el.innerHTML = '';
-    list.forEach((u, idx) => {
+    filtered.forEach(({ u, idx }) => {
+      const diff = u.expMs - now;
+      const isAct = diff > 0;
+      const isSoon = isAct && diff <= 3 * 86400000;
       const expStr = new Date(u.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-      const active = Date.now() <= u.expMs;
-      const d = document.createElement('div'); d.className = 'user-row';
-      d.innerHTML = `<div><strong style="color:#fde68a;">${u.id}</strong> <span style="color:${active?'#6ee7b7':'#fca5a5'};">(${active?'Aktif':'Habis'} s/d ${expStr})</span><div style="font-family:monospace;font-size:10.5px;color:#94a3b8;">${u.key}</div></div>
-      <div class="grp"><button class="info" style="padding:3px 7px;font-size:10.5px;" onclick="copyHistLink(${idx})">🔗 Link</button><button class="danger" style="padding:3px 7px;font-size:10.5px;" onclick="delAdminUser(${idx})">✕</button></div>`;
+      const remTxt = fmtRemaining(u.expMs);
+      const badgeCls = !isAct ? 'exp' : (isSoon ? 'soon' : 'ok');
+      const badgeLbl = !isAct ? '🔴 HABIS' : (isSoon ? '🟠 SEGERA HABIS' : '🟢 AKTIF');
+
+      const d = document.createElement('div');
+      d.className = 'user-row' + (!isAct ? ' is-exp' : (isSoon ? ' is-soon' : ''));
+      d.innerHTML = `<div class="user-row-top">
+        <div>
+          <strong style="color:#fde68a;font-size:12.5px;">${u.id}</strong>
+          <span class="u-badge ${badgeCls}" style="margin-left:5px;">${badgeLbl}</span>
+          <div style="font-size:11px;color:${!isAct ? '#fca5a5' : (isSoon ? '#fde68a' : '#6ee7b7')};font-weight:700;margin-top:2px;">
+            ⏳ ${remTxt} <span style="color:#94a3b8;font-weight:400;">(s/d ${expStr})</span>
+          </div>
+          <div style="font-family:monospace;font-size:10.5px;color:#94a3b8;">Kode: ${u.key}</div>
+        </div>
+        <div class="grp">
+          <button class="warn" style="padding:4px 8px;font-size:10.5px;" onclick="openEditUser(${idx})">✏️ Edit / +Hari</button>
+          <button class="info" style="padding:4px 7px;font-size:10.5px;" onclick="copyHistLink(${idx})">🔗 Link</button>
+          <button class="success" style="padding:4px 7px;font-size:10.5px;" onclick="copyHistCred(${idx})">📋</button>
+          <button class="danger" style="padding:4px 7px;font-size:10.5px;" onclick="delAdminUser(${idx})">✕</button>
+        </div>
+      </div>`;
       el.appendChild(d);
     });
+  };
+
+  window.openEditUser = function(idx) {
+    const list = getAdminUsers(), u = list[idx];
+    if (!u) return;
+    editUserIdx = idx;
+    if ($('admEditId')) $('admEditId').textContent = u.id;
+    const expStr = new Date(u.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    if ($('admEditCur')) $('admEditCur').innerHTML = `Status sekarang: <strong style="color:${u.expMs > Date.now() ? '#6ee7b7' : '#fca5a5'};">${fmtRemaining(u.expMs)}</strong> (s/d ${expStr})`;
+    if ($('admEditDelta')) $('admEditDelta').value = 7;
+    if ($('admEditMode')) $('admEditMode').value = 'add';
+    if ($('admEditBox')) $('admEditBox').classList.add('open');
+    updateEditPreview();
+    if ($('admEditBox')) $('admEditBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  window.closeEditUser = function() {
+    editUserIdx = -1;
+    if ($('admEditBox')) $('admEditBox').classList.remove('open');
+  };
+
+  window.setEditAddDays = function(d) {
+    if ($('admEditDelta')) $('admEditDelta').value = d;
+    if ($('admEditMode')) $('admEditMode').value = 'add';
+    updateEditPreview();
+  };
+
+  function calcEditedExpMs(u) {
+    const delta = parseInt($('admEditDelta') ? $('admEditDelta').value : '0', 10) || 0;
+    const mode = $('admEditMode') ? $('admEditMode').value : 'add';
+    const now = Date.now();
+    if (mode === 'reset') {
+      return now + Math.max(1, delta) * 86400000;
+    }
+    // Akumulatif: jika masih aktif (sisa > 0), tambah dari sisa (expMs); jika sudah habis, mulai dari hari ini!
+    const baseMs = (delta > 0) ? Math.max(now, u.expMs) : u.expMs;
+    return baseMs + delta * 86400000;
   }
+
+  window.updateEditPreview = function() {
+    if (editUserIdx < 0) return;
+    const u = getAdminUsers()[editUserIdx]; if (!u) return;
+    const delta = parseInt($('admEditDelta') ? $('admEditDelta').value : '0', 10) || 0;
+    const mode = $('admEditMode') ? $('admEditMode').value : 'add';
+    const newExpMs = calcEditedExpMs(u);
+    const expStr = new Date(newExpMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    const remNowD = Math.max(0, Math.ceil((u.expMs - Date.now()) / 86400000));
+    const remNewD = Math.max(0, Math.ceil((newExpMs - Date.now()) / 86400000));
+    const formula = mode === 'add'
+      ? `Sisa ${remNowD} hari ${delta >= 0 ? '+ ' + delta : '- ' + Math.abs(delta)} hari = <strong>${remNewD} hari</strong>`
+      : `Reset dari hari ini = <strong>${remNewD} hari</strong>`;
+    if ($('admEditPreview')) {
+      $('admEditPreview').innerHTML = `📅 Perkiraan baru: ${formula} (${fmtRemaining(newExpMs)} • s/d <strong>${expStr}</strong>)`;
+    }
+  };
+
+  window.applyEditUser = function() {
+    if (editUserIdx < 0) return;
+    const list = getAdminUsers(), u = list[editUserIdx];
+    if (!u) return;
+    const newExpMs = calcEditedExpMs(u);
+    if (newExpMs <= Date.now()) {
+      if (!confirm('Hasil masa aktif menjadi SUDAH HABIS. Tetap simpan?')) return;
+    }
+    const cred = makeAccessKeyFromExp(u.id, newExpMs);
+    const remNewD = Math.max(0, Math.ceil((cred.expMs - Date.now()) / 86400000));
+    list[editUserIdx] = { id: cred.id, key: cred.key, expMs: cred.expMs, days: remNewD };
+    saveAdminUsers(list);
+    lastGenCred = { id: cred.id, key: cred.key, expMs: cred.expMs, days: remNewD };
+
+    const expStr = new Date(cred.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    if ($('admOutTitle')) $('admOutTitle').textContent = `✅ Masa Aktif ${cred.id} Diperbarui!`;
+    if ($('admOutMeta')) $('admOutMeta').textContent = `ID: ${cred.id} • Total Sekarang: ${fmtRemaining(cred.expMs)} (s/d ${expStr})`;
+    if ($('admOutCode')) $('admOutCode').textContent = `ID: ${cred.id}  |  Kode Baru: ${cred.key}`;
+    if ($('admOut')) $('admOut').classList.add('show');
+
+    closeEditUser();
+    renderAdminUsers();
+    showAdmToast(`✅ Masa aktif ${cred.id} jadi ${remNewD} hari (s/d ${expStr})!`);
+  };
 
   window.generateUserAccess = function() {
     const rawId = $('admNewId') ? $('admNewId').value.trim() : '';
     if (!rawId) { alert('Masukkan ID Pengguna terlebih dahulu!'); return; }
     const durVal = $('admDur') ? $('admDur').value : '30';
     const days = durVal === 'custom' ? (parseInt($('admCustomDays').value, 10) || 30) : parseInt(durVal, 10);
-    const cred = makeAccessKey(rawId, days);
-    lastGenCred = Object.assign({ days }, cred);
+    const idClean = rawId.toUpperCase().replace(/[^A-Z0-9_.-]/g, '');
 
     const list = getAdminUsers();
-    list.unshift({ id: cred.id, key: cred.key, expMs: cred.expMs, days });
+    const exIdx = list.findIndex(x => x.id === idClean);
+    let cred, totalDays = days;
+    if (exIdx >= 0 && list[exIdx].expMs > Date.now()) {
+      // Jika ID sudah ada & masih aktif, otomatis akumulasi sisa + masa baru!
+      const newExp = list[exIdx].expMs + days * 86400000;
+      cred = makeAccessKeyFromExp(idClean, newExp);
+      totalDays = Math.ceil((cred.expMs - Date.now()) / 86400000);
+      list.splice(exIdx, 1);
+    } else {
+      if (exIdx >= 0) list.splice(exIdx, 1);
+      cred = makeAccessKey(idClean, days);
+    }
+
+    lastGenCred = Object.assign({ days: totalDays }, cred);
+    list.unshift({ id: cred.id, key: cred.key, expMs: cred.expMs, days: totalDays });
     saveAdminUsers(list);
     renderAdminUsers();
 
     const expStr = new Date(cred.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-    if ($('admOutMeta')) $('admOutMeta').textContent = `ID: ${cred.id} • Masa Aktif: ${days} hari (s/d ${expStr})`;
+    if ($('admOutTitle')) $('admOutTitle').textContent = exIdx >= 0 ? `✅ ID ${cred.id} Diperpanjang!` : '✅ ID Berhasil Dibuat!';
+    if ($('admOutMeta')) $('admOutMeta').textContent = `ID: ${cred.id} • Masa Aktif: ${fmtRemaining(cred.expMs)} (s/d ${expStr})`;
     if ($('admOutCode')) $('admOutCode').textContent = `ID: ${cred.id}  |  Kode: ${cred.key}`;
     if ($('admOut')) $('admOut').classList.add('show');
+    if ($('admNewId')) $('admNewId').value = '';
+    showAdmToast(`✅ ID ${cred.id} siap (${fmtRemaining(cred.expMs)})!`);
   };
 
   function buildLoginUrl(id, key) {
@@ -4377,24 +4630,39 @@ window.onunhandledrejection = function(e) {
 
   window.copyAdminText = function(mode) {
     if (!lastGenCred) return;
+    const expStr = new Date(lastGenCred.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
     const txt = mode === 'link'
       ? buildLoginUrl(lastGenCred.id, lastGenCred.key)
-      : `Login Gemini (generet problem and pazel)
-ID: ${lastGenCred.id}
-Kode: ${lastGenCred.key}
-Masa Aktif: ${lastGenCred.days} hari`;
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => setStatus('📋 Berhasil disalin ke clipboard!', 'ok'));
+      : `Login Gemini (generet problem and pazel)\nID: ${lastGenCred.id}\nKode: ${lastGenCred.key}\nMasa Aktif: ${fmtRemaining(lastGenCred.expMs)} (s/d ${expStr})`;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showAdmToast('📋 Berhasil disalin ke clipboard!'));
   };
   window.copyHistLink = function(idx) {
     const u = getAdminUsers()[idx]; if (!u) return;
     const url = buildLoginUrl(u.id, u.key);
-    if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => setStatus(`🔗 Link login ${u.id} disalin!`, 'ok'));
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => showAdmToast(`🔗 Link login ${u.id} disalin!`));
+  };
+  window.copyHistCred = function(idx) {
+    const u = getAdminUsers()[idx]; if (!u) return;
+    const expStr = new Date(u.expMs).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    const txt = `Login Gemini (generet problem and pazel)\nID: ${u.id}\nKode: ${u.key}\nMasa Aktif: ${fmtRemaining(u.expMs)} (s/d ${expStr})`;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showAdmToast(`📋 ID & Kode ${u.id} disalin!`));
   };
   window.delAdminUser = function(idx) {
-    const l = getAdminUsers(); l.splice(idx, 1); saveAdminUsers(l); renderAdminUsers();
+    const l = getAdminUsers();
+    const removed = l[idx];
+    l.splice(idx, 1); saveAdminUsers(l);
+    if (editUserIdx === idx) closeEditUser();
+    renderAdminUsers();
+    if (removed) showAdmToast(`🗑️ ID ${removed.id} dihapus dari daftar.`);
   };
 
   function initAuth() {
+    // Izinkan tekan Enter di input login
+    ['loginId', 'loginKey'].forEach(id => {
+      const inp = $(id);
+      if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') window.doLogin(); });
+    });
+
     // 1. Cek auto-login dari URL (?id=...&key=...)
     try {
       const sp = new URLSearchParams(window.location.search);
