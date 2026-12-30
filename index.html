@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
+<html lang="id"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Gemini — generet problem and pazel</title>
@@ -245,11 +244,11 @@
   .m12-banner > div:not(.sec) { display: none !important; }
 </style>
 </head>
-<body>
+<body class="admin-tab-mode">
 <div id="errBanner" class="err-banner"></div>
 
 <!-- LAYAR LOGIN -->
-<div id="authGate" class="auth-gate">
+<div id="authGate" class="auth-gate hidden">
   <div class="auth-card">
     <div class="auth-head">
       <div class="auth-logo">♞</div>
@@ -274,24 +273,24 @@
 </div>
 
 <!-- PANEL ADMIN PEMBUAT ID & LIMIT MASA AKTIF -->
-<div id="adminModal" class="admin-modal">
+<div id="adminModal" class="admin-modal open">
   <div class="admin-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <h3 style="font-size:15px;color:#fbbf24;">🔐 Panel Admin — Kelola Member &amp; Sync GitHub</h3>
       <div class="grp">
-        <span id="ghBadgeAdm" class="gh-status warn">☁️ GitHub: Belum Diatur</span>
+        <span id="ghBadgeAdm" class="gh-status ok">☁️ GitHub Siap</span>
         <button class="info" style="padding:4px 9px;" onclick="syncFromGitHub(true)">🔄 Muat GitHub</button>
         <button class="success" style="padding:4px 9px;" onclick="syncToGitHub(true)">☁️ Simpan ke GitHub</button>
         <button class="danger" style="padding:4px 9px;" onclick="closeAdminPanel()">✕ Tutup</button>
       </div>
     </div>
-    <div id="admToast" class="adm-toast"></div>
+    <div id="admToast" class="adm-toast">🔥 Data berhasil disimpan ke Firebase!</div>
 
     <!-- PENGATURAN FIREBASE REALTIME DATABASE (1 ID = 1 HP & TRAYEL REAL-TIME) -->
     <div class="gh-box" style="border-color:rgba(245,158,11,.55);background:linear-gradient(135deg,rgba(245,158,11,.08),rgba(11,18,32,.95));">
       <div class="sec" style="margin-top:0;color:#fde68a;">
         <span>🔥 Jalur Firebase Realtime DB (Wajib untuk 1 ID = 1 HP &amp; Trial Real-Time)</span>
-        <span id="fbBadgeAdm" class="gh-status warn">🔥 Firebase: Belum Diatur</span>
+        <span id="fbBadgeAdm" class="gh-status ok">🔥 Firebase Aktif</span>
       </div>
       <div style="font-size:11px;color:#cbd5e1;margin-bottom:6px;">
         Tempel link <strong>Firebase Realtime Database</strong> Anda di sini agar HP klien otomatis mengunci <strong>1 ID = 1 HP</strong>, kuota <strong>3× TRAYEL</strong>, &amp; simpan problem tanpa perlu token GitHub di HP klien!
@@ -344,7 +343,7 @@
 
     <!-- RINGKASAN STATUS MEMBER -->
     <div class="adm-stats">
-      <div class="adm-stat st-ok"><strong id="admCntActive">0</strong><span>🟢 Aktif</span></div>
+      <div class="adm-stat st-ok"><strong id="admCntActive">1</strong><span>🟢 Aktif</span></div>
       <div class="adm-stat st-warn"><strong id="admCntSoon">0</strong><span>🟠 Hampir Habis (≤3h)</span></div>
       <div class="adm-stat st-exp"><strong id="admCntExp">0</strong><span>🔴 Habis</span></div>
     </div>
@@ -376,7 +375,7 @@
         <select id="admDur" onchange="toggleCustomDays()">
           <option value="7">7 Hari (1 Minggu)</option>
           <option value="14">14 Hari (2 Minggu)</option>
-          <option value="30" selected>30 Hari (1 Bulan)</option>
+          <option value="30" selected="">30 Hari (1 Bulan)</option>
           <option value="60">60 Hari (2 Bulan)</option>
           <option value="90">90 Hari (3 Bulan)</option>
           <option value="180">180 Hari (6 Bulan)</option>
@@ -425,7 +424,7 @@
         <div class="auth-fld" style="margin:0;">
           <label>⚙️ Mode Hitung</label>
           <select id="admEditMode" onchange="updateEditPreview()">
-            <option value="add" selected>Akumulatif (Sisa + Tambahan)</option>
+            <option value="add" selected="">Akumulatif (Sisa + Tambahan)</option>
             <option value="reset">Reset dari Hari Ini</option>
           </select>
         </div>
@@ -436,7 +435,7 @@
 
     <!-- DAFTAR MEMBER AKTIF & SISA WAKTU -->
     <div class="sec" style="margin-top:12px;">
-      <span>👥 Daftar Member &amp; Sisa Masa Aktif (<span id="admTotalList">0</span>)</span>
+      <span>👥 Daftar Member &amp; Sisa Masa Aktif (<span id="admTotalList">1</span>)</span>
       <button style="padding:2px 7px;font-size:10.5px;" onclick="renderAdminUsers()">🔄 Refresh</button>
     </div>
     <div class="adm-tools">
@@ -461,9 +460,9 @@
     <span class="pill">⚡ Turbo 0% Template</span>
     <span class="pill amber" id="varPill">✨ Ciptaan #0</span>
     <button id="btnSound" class="active" onclick="toggleSound()">🔊 Suara</button>
-    <span class="pill user-pill" id="userPill" style="display:none;">👤 -</span>
-    <button class="warn" id="btnAdmin" style="display:none;" onclick="openAdminPanel()">🔐 Admin</button>
-    <button class="danger" id="btnLogout" style="display:none;" onclick="doLogout()">🚪 Keluar</button>
+    <span class="pill user-pill" id="userPill" style="display: inline-flex;">👑 ADMIN (Tanpa Batas)</span>
+    <button class="warn" id="btnAdmin" style="display: inline-flex;" onclick="openAdminPanel()">🔐 Admin</button>
+    <button class="danger" id="btnLogout" style="display: inline-flex;" onclick="doLogout()">🚪 Keluar</button>
     <button id="btnDlHtml" class="info" onclick="downloadHtml()">⬇️ Simpan HTML</button>
   </div>
 </header>
@@ -485,11 +484,11 @@
       </div>
     </div>
 
-    <div id="boardWrap" class="board-wrap"><div id="boardGrid" class="board-grid"></div></div>
+    <div id="boardWrap" class="board-wrap" style="height: 526px;"><div id="boardGrid" class="board-grid"></div></div>
 
-    <div id="playStatus" class="status">
-      <span id="statusTxt">Papan siap! Atur bidak lalu klik ⚡ Ciptakan Posisi Baru.</span>
-      <span id="moveCnt" style="font-size:11.5px;opacity:.85;white-space:nowrap;">Langkah 1 / 3</span>
+    <div id="playStatus" class="status warn">
+      <span id="statusTxt">FEN dimuat (bukan M3 1 Kunci Murni), cek 🔍 Audit.</span>
+      <span id="moveCnt" style="font-size:11.5px;opacity:.85;white-space:nowrap;" class="">Langkah 1 / 3</span>
     </div>
 
     <div id="branchBox" class="branch-box">
@@ -512,8 +511,8 @@
       <button class="info" onclick="toggleAud()">🔍 Audit</button>
     </div>
 
-    <div id="ansBox" class="box"></div>
-    <div id="audBox" class="box"></div>
+    <div id="ansBox" class="box"><h4>🔑 Kunci 3 Langkah Mati</h4><div style="color:#fca5a5;">Posisi ini memiliki M1=0, M2=0, M3=0.</div></div>
+    <div id="audBox" class="box"><h4 style="color:#38bdf8;">🔍 Laporan Audit Penuh (100% Zero-Cook • Murni Cipta Baru)</h4><div style="color:#fca5a5;">Tidak lulus 1 Kunci Murni 3L (M1=0, M2=0, M3=0).</div></div>
 
     <div class="fen-row">
       <input id="fenInput" type="text" spellcheck="false" placeholder="Tempel atau salin kode FEN...">
@@ -546,7 +545,7 @@
         <div class="fld hi">
           <label>🎲 Gaya Bidak (Terserah Komputer)</label>
           <select id="m12Style">
-            <option value="all" selected>🎲 Acak Semua Gaya (Terserah Komputer)</option>
+            <option value="all" selected="">🎲 Acak Semua Gaya (Terserah Komputer)</option>
             <option value="tactical">⚔️ Serangan Ramai &amp; Taktik (7–14 Bidak)</option>
             <option value="endgame">👑 Endgame Presisi &amp; Perwira (4–7 Bidak)</option>
             <option value="promo">♟️ Balapan Pion &amp; Promosi (5–10 Bidak)</option>
@@ -555,7 +554,7 @@
         <div class="fld hi-purple">
           <label>🎯 Target Panjang Puzzle (Batas Gagal: 12)</label>
           <select id="m12Range">
-            <option value="4_12" selected>Acak 4–12 Langkah (Maks 12 = Gagal)</option>
+            <option value="4_12" selected="">Acak 4–12 Langkah (Maks 12 = Gagal)</option>
             <option value="6_12">Menengah–Ketat: 6–12 Langkah</option>
             <option value="8_12">Sangat Ketat: 8–12 Langkah</option>
           </select>
@@ -576,7 +575,7 @@
       <div class="diag">
         <span>Tema Komputer: <strong id="m12Theme" style="color:#fde68a;">-</strong></span>
         <span>Batas Gagal: <strong style="color:#fca5a5;">&gt; 12 Langkah</strong></span>
-        <span>Sisa Langkah: <strong id="m12Rem" style="color:#6ee7b7;">12</strong></span>
+        <span>Sisa Langkah: <strong id="m12Rem" style="color:#6ee7b7;">-</strong></span>
       </div>
 
       <div class="sec"><span>📜 Catatan Langkah Anda (Maks 12 Langkah)</span><span style="font-size:10.5px;color:#94a3b8;">Putih vs AI Bertahan</span></div>
@@ -602,11 +601,11 @@
         <strong>Upgrade v17 (Mode Tersulit + L2 &amp; L3 Paling Sulit):</strong> Mesin kini memburu dan memilih posisi <strong>PALING SULIT</strong> (Skor Kesulitan 0–100) dengan <strong>Langkah 2 &amp; 3 paling mematikan &amp; sulit ditebak</strong> — L2 tunggal tanpa dual (sunyi non-skak / korban / mundur / beda bidak) &amp; L3 tunggal (skakmat terbuka / sniper jauh / tanpa makan), sambil menjaga 100% syarat v16 utuh!
       </div>
       <div class="chk-grid">
-        <label class="chk-card hl-green"><input type="checkbox" id="chkExact" checked><span>🎯 Wajib Utuh (Tolak Pengurangan Berlebih)</span></label>
-        <label class="chk-card hl-green"><input type="checkbox" id="chkSafeBlack" checked><span>🛡️ Perwira Hitam Aman &amp; Aktif (Anti-Open)</span></label>
-        <label class="chk-card hl-green"><input type="checkbox" id="chkActiveBlackOff" checked><span>🛡️ Perwira Hitam Menutup &amp; Bantu Raja Kabur (Buka Jalan BK!)</span></label>
+        <label class="chk-card hl-green"><input type="checkbox" id="chkExact" checked=""><span>🎯 Wajib Utuh (Tolak Pengurangan Berlebih)</span></label>
+        <label class="chk-card hl-green"><input type="checkbox" id="chkSafeBlack" checked=""><span>🛡️ Perwira Hitam Aman &amp; Aktif (Anti-Open)</span></label>
+        <label class="chk-card hl-green"><input type="checkbox" id="chkActiveBlackOff" checked=""><span>🛡️ Perwira Hitam Menutup &amp; Bantu Raja Kabur (Buka Jalan BK!)</span></label>
         <label class="chk-card hl"><input type="checkbox" id="chk13"><span id="lblChk1N">🤖 Anti-Engine 1+N (1 M1 + 1 MN)</span></label>
-        <label class="chk-card"><input type="checkbox" id="chkOppBB" checked><span>♝ 2 Peluncur Hitam Rapat Beda Warna</span></label>
+        <label class="chk-card"><input type="checkbox" id="chkOppBB" checked=""><span>♝ 2 Peluncur Hitam Rapat Beda Warna</span></label>
         <label class="chk-card"><input type="checkbox" id="chkEP"><span>⚡ Kunci En Passant (e.p.)</span></label>
       </div>
     </div>
@@ -614,13 +613,13 @@
     <div class="side-box">
       <div class="side-hd"><span>⬜ Bidak Putih <small style="color:var(--muted)">(Raja otomatis 1)</small></span><span id="wTot" style="color:#fbbf24;">Total: 7</span></div>
       <input id="wText" class="txt-in" type="text" placeholder="Ketik: benteng 1 peluncur 1 kuda 2 pion 1">
-      <div class="step-grid" id="wSteps"></div>
+      <div class="step-grid" id="wSteps"><div class="step"><div class="step-nm">Menteri</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_w_Q">0</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Benteng</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_w_R">2</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Peluncur</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_w_B">1</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Kuda</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_w_N">2</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Pion</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_w_P">1</span><button type="button">+</button></div></div></div>
     </div>
 
     <div class="side-box">
       <div class="side-hd"><span>⬛ Bidak Hitam <small style="color:var(--muted)">(Raja otomatis 1)</small></span><span id="bTot" style="color:#93c5fd;">Total: 4</span></div>
       <input id="bText" class="txt-in" type="text" placeholder="Ketik: pion 2 atau peluncur 2">
-      <div class="step-grid" id="bSteps"></div>
+      <div class="step-grid" id="bSteps"><div class="step"><div class="step-nm">Menteri</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_b_Q">0</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Benteng</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_b_R">0</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Peluncur</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_b_B">1</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Kuda</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_b_N">0</span><button type="button">+</button></div></div><div class="step"><div class="step-nm">Pion</div><div class="step-ct"><button type="button">−</button><span class="step-v" id="v_b_P">2</span><button type="button">+</button></div></div></div>
     </div>
 
     <div class="sec"><span>Pengaturan Pencipta Murni (Semua Syarat Dipatuhi)</span></div>
@@ -628,7 +627,7 @@
       <div class="fld hi-purple">
         <label>🧭 Arah &amp; Fungsi Langkah Kunci (L1 Wajib)</label>
         <select id="optKeyStyle">
-          <option value="retreat_unmask" selected>Wajib Menjauh / Buka Jalur (Mundur atau Buka Lajur Serang!)</option>
+          <option value="retreat_unmask" selected="">Wajib Menjauh / Buka Jalur (Mundur atau Buka Lajur Serang!)</option>
           <option value="unmask_only">Wajib Buka Jalur Baterai (Buka Lajur Benteng/Peluncur/Menteri)</option>
           <option value="retreat_only">Wajib Mundur Menjauh (dT &gt; dF, Tidak Mendekati Raja Hitam)</option>
           <option value="any">Bebas (Normal v12)</option>
@@ -637,7 +636,7 @@
       <div class="fld hi-purple">
         <label>🎯 Pola L1 → L2/L3 Jauh &amp; Berkerumun</label>
         <select id="optL23Style">
-          <option value="close_to_far_cluster" selected>Kunci Terlihat Dekat (≤4p) → L2/L3 Petak Jauh (≥4p) &amp; Berkerumun!</option>
+          <option value="close_to_far_cluster" selected="">Kunci Terlihat Dekat (≤4p) → L2/L3 Petak Jauh (≥4p) &amp; Berkerumun!</option>
           <option value="far_cluster_only">L2/L3 Wajib dari Petak Jauh (≥4p) &amp; Berkerumun Bidak Lain</option>
           <option value="any">Bebas (Ikuti Jarak Kunci Manual)</option>
         </select>
@@ -645,7 +644,7 @@
       <div class="fld hi-purple">
         <label>💀 Tingkat Kesulitan Langkah 2 &amp; 3 (Wajib Sulit)</label>
         <select id="optSurprise23">
-          <option value="brutal" selected>💀 Paling Sulit (L2 Tunggal Sunyi/Korban/Mundur + L3 Tunggal/Terbuka/Jauh!)</option>
+          <option value="brutal" selected="">💀 Paling Sulit (L2 Tunggal Sunyi/Korban/Mundur + L3 Tunggal/Terbuka/Jauh!)</option>
           <option value="required">⚡ Wajib L2/L3 Tak Terduga (L2 Sunyi / Korban / Mundur / Skak Terbuka / Sniper Jauh)</option>
           <option value="quiet_sac">Khusus L2 Sunyi (Non-Skak) atau Pengorbanan / Mundur L2</option>
           <option value="any">Bebas</option>
@@ -660,14 +659,14 @@
           <option value="rook">♜ Khusus Benteng Saja (Wajib Kunci Benteng!)</option>
           <option value="queen">♛ Khusus Menteri Saja (Wajib Kunci Menteri!)</option>
           <option value="king">👑 Khusus Raja Saja (Wajib Kunci Geser Raja!)</option>
-          <option value="non_rq" selected>Bukan Benteng &amp; Menteri (Pion/Kuda/Peluncur/Raja)</option>
+          <option value="non_rq" selected="">Bukan Benteng &amp; Menteri (Pion/Kuda/Peluncur/Raja)</option>
           <option value="any">Semua Bidak Bebas (Tercepat)</option>
         </select>
       </div>
       <div class="fld hi-purple">
         <label>🏁 Bidak Eksekutor Skakmat Akhir (Anti-B/M Jelas)</label>
         <select id="optMatePiece">
-          <option value="non_rq" selected>♞♝♟️ Bukan Benteng &amp; Menteri (Wajib Kuda / Peluncur / Pion / Promosi!)</option>
+          <option value="non_rq" selected="">♞♝♟️ Bukan Benteng &amp; Menteri (Wajib Kuda / Peluncur / Pion / Promosi!)</option>
           <option value="knight">♞ Khusus Skakmat Kuda</option>
           <option value="bishop">♝ Khusus Skakmat Peluncur</option>
           <option value="pawn">♟️ Khusus Skakmat Pion / Promosi</option>
@@ -677,7 +676,7 @@
       <div class="fld hi">
         <label>🏰 Mode Rokade</label>
         <select id="optCastleMode">
-          <option value="any" selected>Bebas (Normal)</option>
+          <option value="any" selected="">Bebas (Normal)</option>
           <option value="open">Wajib Kunci Rokade Pembukaan (1. 0-0 / 0-0-0)</option>
           <option value="final">Wajib Skakmat Rokade Akhir (3. 0-0# / 0-0-0#)</option>
         </select>
@@ -685,7 +684,7 @@
       <div class="fld hi">
         <label>🔀 Opsi Langkah Mematikan (Minimal 3 Opsi • 1 Kunci)</label>
         <select id="optBranches">
-          <option value="3" selected>Wajib ≥ 3 Opsi Langkah Berbeda (1 Kunci, 3 Jalur L2!)</option>
+          <option value="3" selected="">Wajib ≥ 3 Opsi Langkah Berbeda (1 Kunci, 3 Jalur L2!)</option>
           <option value="2">Minimal 2 Opsi Langkah Berbeda (1 Kunci, 2 Jalur L2)</option>
           <option value="0">Bebas (≥ 1 Jalur Murni 3L — Tercepat)</option>
         </select>
@@ -693,7 +692,7 @@
       <div class="fld">
         <label>✂️ Batas Potongan (Makan) Bidak</label>
         <select id="optMaxCap">
-          <option value="1" selected>Potongan Minim (Maks 0–1 Kali Makan)</option>
+          <option value="1" selected="">Potongan Minim (Maks 0–1 Kali Makan)</option>
           <option value="0">0 Potongan Bidak (Tanpa Makan)</option>
           <option value="9">Bebas Makan (Di L2/L3)</option>
         </select>
@@ -701,7 +700,7 @@
       <div class="fld">
         <label>📏 Jarak Kunci ke Raja Hitam (Wajib Mutlak)</label>
         <select id="optKeyDist">
-          <option value="0" selected>Bebas / Ikuti Pola L1→L2/L3</option>
+          <option value="0" selected="">Bebas / Ikuti Pola L1→L2/L3</option>
           <option value="4">Menengah–Jauh: Wajib ≥ 4 Petak</option>
           <option value="5">Jauh: Wajib ≥ 5 Petak</option>
           <option value="6">Sangat Jauh: Wajib 6–7 Petak</option>
@@ -710,7 +709,7 @@
       <div class="fld">
         <label>🕵️ Kamuflase Bidak Kunci</label>
         <select id="optCamo">
-          <option value="free" selected>Alami (Tercepat)</option>
+          <option value="free" selected="">Alami (Tercepat)</option>
           <option value="tight1">Rapat (≥ 1 Bidak Menempel Kunci)</option>
           <option value="tight2">Sangat Rapat (≥ 2 Bidak Menempel)</option>
         </select>
@@ -718,7 +717,7 @@
       <div class="fld">
         <label>⏱️ Anti-Skakmat Pendek (Murni N Langkah)</label>
         <select id="optNoShort">
-          <option value="strict" selected>Wajib Murni N Langkah (0 Bocor Skakmat Lebih Cepat)</option>
+          <option value="strict" selected="">Wajib Murni N Langkah (0 Bocor Skakmat Lebih Cepat)</option>
           <option value="allow">Izinkan Cabang Pendek L2</option>
         </select>
       </div>
@@ -726,14 +725,14 @@
         <label>🛡️ Batas Pengurangan Bidak (Anti-Kurang Banyak)</label>
         <select id="optMaxDrop">
           <option value="0">0 Bidak (Wajib 100% Utuh Persis Input)</option>
-          <option value="1" selected>Maks 1 Bidak Berkurang (Utuh / Hampir Utuh)</option>
+          <option value="1" selected="">Maks 1 Bidak Berkurang (Utuh / Hampir Utuh)</option>
           <option value="2">Maks 2 Bidak Berkurang (Untuk Bidak Berat Banyak)</option>
         </select>
       </div>
       <div class="fld">
         <label>⏱️ Batas Waktu Cari</label>
         <select id="optTimeout">
-          <option value="10" selected>10 Detik (Cepat)</option>
+          <option value="10" selected="">10 Detik (Cepat)</option>
           <option value="20">20 Detik (Untuk Syarat Ketat / Bidak Banyak)</option>
           <option value="40">40 Detik (Pencarian Mendalam)</option>
         </select>
@@ -786,7 +785,7 @@
       <div class="sec" style="margin-top:0;color:#7dd3fc;">
         <span>💾 Menu Simpan Problem / Puzzle (<span id="colCount">0</span>)</span>
         <div class="grp">
-          <span id="ghBadgeCli" class="gh-status warn" style="font-size:10px;padding:2px 6px;">💾 Lokal</span>
+          <span id="ghBadgeCli" class="gh-status ok" style="font-size:10px;padding:2px 6px;">🔥 Cloud Aktif</span>
           <button class="info" style="padding:3px 7px;font-size:10.5px;" onclick="syncFromGitHub(true)">☁️ Muat</button>
           <button style="padding:3px 7px;font-size:10.5px;" onclick="clearSeen()">🔄 Reset</button>
         </div>
@@ -4274,8 +4273,7 @@ window.onunhandledrejection = function(e) {
   window.downloadHtml = function() {
     try {
       const clone = document.documentElement.cloneNode(true);
-      if (typeof cleanCloneForExport === 'function') cleanCloneForExport(clone);
-      else ['boardGrid','badges','filePills','colList','branchBtns'].forEach(id=>{const e=clone.querySelector('#'+id);if(e)e.innerHTML='';});
+      ['boardGrid','badges','filePills','colList','branchBtns'].forEach(id=>{const e=clone.querySelector('#'+id);if(e)e.innerHTML='';});
       const blob = new Blob(['<!DOCTYPE html>\n'+clone.outerHTML], {type:'text/html;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href=url; a.download='index.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -4692,8 +4690,7 @@ window.onunhandledrejection = function(e) {
   function applySessionUI(sess) {
     const gate = $('authGate'), up = $('userPill'), ba = $('btnAdmin'), bl = $('btnLogout');
     if (!sess) {
-      document.body.classList.remove('trial-mode', 'admin-tab-mode');
-      if ($('adminModal')) $('adminModal').classList.remove('open');
+      document.body.classList.remove('trial-mode');
       if (gate) gate.classList.remove('hidden');
       if (up) up.style.display = 'none';
       if (ba) ba.style.display = 'none';
@@ -4731,9 +4728,6 @@ window.onunhandledrejection = function(e) {
       if ($('adminModal')) $('adminModal').classList.add('open');
       renderAdminUsers();
       renderAdminTrials();
-    } else {
-      document.body.classList.remove('admin-tab-mode');
-      if ($('adminModal')) $('adminModal').classList.remove('open');
     }
     syncFromGitHub(false);
   }
@@ -5041,7 +5035,7 @@ window.onunhandledrejection = function(e) {
 
   // ===================== JALUR FIREBASE REALTIME DATABASE (REST API) =====================
   const FB_CFG_KEY = 'gemini_chess_fb_url_v1';
-  const FB_DEFAULT_URL = ''; // Otomatis terisi saat Anda klik "Unduh index.html (Bawa Link Firebase)" di Panel Admin
+  const FB_DEFAULT_URL = 'https://gemini-generet-problem-default-rtdb.asia-southeast1.firebasedatabase.app'; // Otomatis terisi saat Anda klik "Unduh index.html (Bawa Link Firebase)" di Panel Admin
   const FB_NODE = 'gemini_chess_db';
 
   function cleanFbUrl(u) {
@@ -5081,32 +5075,14 @@ window.onunhandledrejection = function(e) {
     if (ok) await fbPush(true);
   };
 
-  function cleanCloneForExport(clone) {
-    ['boardGrid','badges','filePills','colList','branchBtns','admUserList','admTrialList'].forEach(id => {
-      const e = clone.querySelector('#' + id); if (e) e.innerHTML = '';
-    });
-    const bd = clone.querySelector('body');
-    if (bd) bd.classList.remove('admin-tab-mode', 'trial-mode');
-    const am = clone.querySelector('#adminModal');
-    if (am) am.classList.remove('open');
-    const ag = clone.querySelector('#authGate');
-    if (ag) ag.classList.remove('hidden');
-    ['userPill','btnAdmin','btnLogout'].forEach(id => {
-      const e = clone.querySelector('#' + id); if (e) e.style.display = 'none';
-    });
-    ['admOut','admToast','authErr'].forEach(id => {
-      const e = clone.querySelector('#' + id); if (e) e.classList.remove('show');
-    });
-    const eb = clone.querySelector('#admEditBox');
-    if (eb) eb.classList.remove('open');
-  }
-
   window.downloadHtmlWithFb = function() {
     const u = getFbUrl();
     if (!u) { showAdmToast('⚠️ Isi & Simpan URL Firebase dulu sebelum mengunduh index.html!'); return; }
     try {
       const clone = document.documentElement.cloneNode(true);
-      cleanCloneForExport(clone);
+      ['boardGrid','badges','filePills','colList','branchBtns','admUserList','admTrialList'].forEach(id => {
+        const e = clone.querySelector('#' + id); if (e) e.innerHTML = '';
+      });
       let html = '<!DOCTYPE html>\n' + clone.outerHTML;
       html = html.replace(/const FB_DEFAULT_URL = '[^']*';/, "const FB_DEFAULT_URL = '" + u.replace(/'/g, '') + "';");
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -5488,5 +5464,6 @@ window.onunhandledrejection = function(e) {
 
 })();
 </script>
-</body>
-</html>
+
+
+</body></html>
