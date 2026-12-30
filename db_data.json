@@ -10,7 +10,7 @@
   "puzzles": {
     "ADMIN": []
   },
-  "updatedAt": 1798622398496,
+  "updatedAt": 1798627585418,
   "trials": [
     {
       "id": "TRAYEL",
@@ -33,5 +33,13 @@
       "max": 3,
       "createdAt": 1798622397713
     }
-  ]
+  ],
+  "locks": {
+    "ARYA1": {
+      "deviceId": "DEV-A3H5J4CL-VB0B",
+      "label": "Android • Chrome",
+      "lastSeen": 1798627651255,
+      "lockedAt": 1798624972668
+    }
+  }
 }
