@@ -10,5 +10,28 @@
   "puzzles": {
     "ADMIN": []
   },
-  "updatedAt": 1798621357454
+  "updatedAt": 1798622398496,
+  "trials": [
+    {
+      "id": "TRAYEL",
+      "pass": "TRL-WF9PU",
+      "used": 0,
+      "max": 3,
+      "createdAt": 1798622397713
+    },
+    {
+      "id": "TRAYEL",
+      "pass": "TRL-DRDM5",
+      "used": 0,
+      "max": 3,
+      "createdAt": 1798622397713
+    },
+    {
+      "id": "TRAYEL",
+      "pass": "TRL-XU82K",
+      "used": 0,
+      "max": 3,
+      "createdAt": 1798622397713
+    }
+  ]
 }
