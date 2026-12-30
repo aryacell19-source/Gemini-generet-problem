@@ -186,6 +186,9 @@
   .user-list{max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:8px}
   .user-row{background:#0e1420;border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
   .pill.user-pill{background:rgba(56,189,248,.16);color:#7dd3fc;border-color:rgba(56,189,248,.42)}
+
+  /* === SEMBUNYIKAN SEMUA TULISAN DI BAWAH PAPAN === */
+  #playStatus, #branchBox, .files-bar, #badges, .fen-row { display: none !important; }
 </style>
 </head>
 <body>
@@ -4079,9 +4082,9 @@ window.onunhandledrejection = function(e) {
       ['boardGrid','badges','filePills','colList','branchBtns'].forEach(id=>{const e=clone.querySelector('#'+id);if(e)e.innerHTML='';});
       const blob = new Blob(['<!DOCTYPE html>\n'+clone.outerHTML], {type:'text/html;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href=url; a.download='gemini-generet-problem-and-pazel.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      a.href=url; a.download='index.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(()=>URL.revokeObjectURL(url), 1000);
-      setStatus('⬇️ gemini-generet-problem-and-pazel.html berhasil diunduh!', 'ok');
+      setStatus('⬇️ index.html berhasil diunduh!', 'ok');
     } catch(e) { setStatus('Gagal unduh di sandbox ini.', 'warn'); }
   };
 
