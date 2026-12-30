@@ -187,8 +187,10 @@
   .user-row{background:#0e1420;border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
   .pill.user-pill{background:rgba(56,189,248,.16);color:#7dd3fc;border-color:rgba(56,189,248,.42)}
 
-  /* === SEMBUNYIKAN SEMUA TULISAN DI BAWAH PAPAN === */
-  #playStatus, #branchBox, .files-bar, #badges, .fen-row { display: none !important; }
+  /* === SEMBUNYIKAN SEMUA TULISAN KETERANGAN DI BAWAH PAPAN & BAWAH TOMBOL PENCARIAN === */
+  #playStatus, #branchBox, .files-bar, #badges, .fen-row,
+  .prog, .diag, .hl-panel > div:not(.sec):not(.n-picker):not(.chk-grid),
+  .m12-banner > div:not(.sec) { display: none !important; }
 </style>
 </head>
 <body>
