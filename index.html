@@ -217,6 +217,24 @@
   .gh-status.ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
   .gh-status.warn{background:rgba(245,158,11,.18);color:#fde68a;border:1px solid rgba(245,158,11,.45)}
   .gh-status.err{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+  /* === MODE TRAYEL (KUNCI FITUR) === */
+  .trial-box{background:linear-gradient(135deg,rgba(168,85,247,.12),rgba(245,158,11,.1));border:1px solid rgba(192,132,252,.5);border-radius:11px;padding:11px;margin-bottom:12px}
+  .trial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  @media(max-width:540px){.trial-grid{grid-template-columns:1fr}}
+  .trial-card{background:#0b1019;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px}
+  .trial-card.used-up{border-color:rgba(239,68,68,.45);opacity:.7}
+  .trial-pw{font-family:ui-monospace,Consolas,monospace;font-size:13px;font-weight:800;color:#fde68a;letter-spacing:.5px;margin:3px 0}
+  body.trial-mode #nBtn4, body.trial-mode #nBtn5, body.trial-mode #nBtn6,
+  body.trial-mode #tabM12, body.trial-mode .set-grid, body.trial-mode .chk-grid,
+  body.trial-mode .ref-row, body.trial-mode .bank-box, body.trial-mode #btnDlHtml {
+    opacity: .42 !important;
+    pointer-events: none !important;
+    position: relative;
+    filter: grayscale(.6);
+  }
+  .trial-banner{display:none;background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(245,158,11,.16));border:1px solid rgba(192,132,252,.55);border-radius:9px;padding:8px 11px;margin-bottom:9px;font-size:12px;color:#f3e8ff;font-weight:700}
+  body.trial-mode .trial-banner{display:block}
+
 
 
 
@@ -308,6 +326,21 @@
       <div class="adm-stat st-ok"><strong id="admCntActive">0</strong><span>🟢 Aktif</span></div>
       <div class="adm-stat st-warn"><strong id="admCntSoon">0</strong><span>🟠 Hampir Habis (≤3h)</span></div>
       <div class="adm-stat st-exp"><strong id="admCntExp">0</strong><span>🔴 Habis</span></div>
+    </div>
+
+    <!-- GENERATOR 3 PASSWORD TRAYEL RANDOM (USER: TRAYEL • MAKS 3x CARI) -->
+    <div class="trial-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <strong style="color:#e9d5ff;font-size:12.5px;">🎁 3 Password Random TRAYEL (User: <span style="color:#fde68a;">TRAYEL</span> • Maks 3× Cari)</strong>
+        <div class="grp">
+          <button type="button" class="primary" style="padding:5px 10px;font-size:11.5px;" onclick="generate3Trials()">🎲 Acak 3 Password Trial Baru</button>
+          <button type="button" class="success" style="padding:5px 9px;font-size:11px;" onclick="copyAllTrials()">📋 Salin Semua</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">
+        Masing-masing password hanya bisa dipakai <strong>3 kali pencarian</strong> (otomatis non-aktif setelah 3× klik cari) dan hanya membuka fitur <strong>2 Langkah &amp; 3 Langkah</strong> (fitur lain dikunci).
+      </div>
+      <div id="admTrialList" class="trial-grid"></div>
     </div>
 
     <!-- BUAT ID BARU -->
@@ -410,7 +443,7 @@
     <span class="pill user-pill" id="userPill" style="display:none;">👤 -</span>
     <button class="warn" id="btnAdmin" style="display:none;" onclick="openAdminPanel()">🔐 Admin</button>
     <button class="danger" id="btnLogout" style="display:none;" onclick="doLogout()">🚪 Keluar</button>
-    <button class="info" onclick="downloadHtml()">⬇️ Simpan HTML</button>
+    <button id="btnDlHtml" class="info" onclick="downloadHtml()">⬇️ Simpan HTML</button>
   </div>
 </header>
 
@@ -531,6 +564,7 @@
 
     <!-- PANEL MODE 2–6 LANGKAH MATI (SEMUA PERATURAN v14 UTUH!) -->
     <div id="panelM3">
+    <div id="trialBanner" class="trial-banner">🎁 Mode TRAYEL Aktif — Hanya 2 Langkah &amp; 3 Langkah yang terbuka (Fitur lain terkunci). <span id="trialRemTxt" style="color:#fde68a;">Sisa: 3 / 3 Pencarian</span></div>
     <div class="hl-panel">
       <div class="sec" style="margin-top:0;color:#6ee7b7;">
         <span>🎯 Pilih Jumlah Langkah Mati (2–6 Langkah • Peraturan &amp; Syarat Sama!)</span>
@@ -3848,6 +3882,11 @@ window.onunhandledrejection = function(e) {
       if (state.bestFound) { window.useBestNow(); return; }
       stopGen('Pencarian dihentikan.'); return;
     }
+    // Cek kuota Mode TRAYEL (maks 3x pencarian & wajib 2L / 3L)
+    if (typeof window.consumeTrialSearch === 'function') {
+      const trOk = window.consumeTrialSearch();
+      if (!trOk) return;
+    }
     const opts = getOpts();
     // Auto-bypass matePiece constraint if user has no matching minor/pawn piece in input
     if (opts.matePiece === 'knight' && state.wC.N < 1) opts.matePiece = 'any';
@@ -4028,7 +4067,11 @@ window.onunhandledrejection = function(e) {
   window.toggleDecoy = function() { state.showDecoy=!state.showDecoy; $('btnDecoy').className=state.showDecoy?'active-orange':''; renderBoard(); };
   window.flipBoard = function() { state.flipped=!state.flipped; renderBoard(); };
   window.setTargetN = function(n) {
-    const N = Math.max(2, Math.min(6, parseInt(n, 10) || 3));
+    let N = Math.max(2, Math.min(6, parseInt(n, 10) || 3));
+    if (document.body.classList.contains('trial-mode') && N > 3) {
+      setStatus('🔒 Mode TRAYEL hanya membuka 2 Langkah & 3 Langkah!', 'warn');
+      return;
+    }
     if (state.running) stopGen();
     state.targetN = N;
     if (state.appMode === 'm3') state.maxMoves = N;
@@ -4045,6 +4088,10 @@ window.onunhandledrejection = function(e) {
 
   window.switchAppMode = function(mode) {
     if (state.running) stopGen();
+    if (mode === 'm12' && document.body.classList.contains('trial-mode')) {
+      setStatus('🔒 Mode Puzzle Maks 12 Langkah terkunci di akun TRAYEL!', 'warn');
+      return;
+    }
     state.appMode = (mode === 'm12') ? 'm12' : 'm3';
     state.maxMoves = (state.appMode === 'm12') ? 12 : (state.targetN || 3);
     if ($('panelM3')) $('panelM3').style.display = state.appMode === 'm3' ? 'block' : 'none';
@@ -4342,6 +4389,119 @@ window.onunhandledrejection = function(e) {
   const AUTH_SESS_KEY = 'gemini_chess_auth_sess_v1';
   const AUTH_HIST_KEY = 'gemini_chess_admin_users_v1';
   const AUTH_CLOCK_KEY = 'gemini_chess_last_ts_v1';
+  const AUTH_TRIALS_KEY = 'gemini_chess_trials_v1';
+  const TRIAL_MAX_USES = 3;
+
+  function getTrials() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(AUTH_TRIALS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveTrials(arr) {
+    try { localStorage.setItem(AUTH_TRIALS_KEY, JSON.stringify(arr.slice(0, 12))); } catch (e) {}
+  }
+  function randCode(len) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < len; i++) out += chars[(Math.random() * chars.length) | 0];
+    return out;
+  }
+
+  window.generate3Trials = function() {
+    const arr = [];
+    for (let i = 0; i < 3; i++) {
+      arr.push({
+        id: 'TRAYEL',
+        pass: 'TRL-' + randCode(5),
+        used: 0,
+        max: TRIAL_MAX_USES,
+        createdAt: Date.now()
+      });
+    }
+    saveTrials(arr);
+    renderAdminTrials();
+    showAdmToast('🎲 3 Password Trial Random berhasil dibuat (masing-masing 3× cari)!');
+    if (typeof window.syncToGitHub === 'function') window.syncToGitHub(false);
+  };
+
+  window.renderAdminTrials = function() {
+    const el = $('admTrialList'); if (!el) return;
+    const list = getTrials();
+    if (!list.length) {
+      el.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;">Belum ada password trial. Klik <strong>🎲 Acak 3 Password Trial Baru</strong>!</div>';
+      return;
+    }
+    el.innerHTML = '';
+    list.forEach((t, idx) => {
+      const rem = Math.max(0, (t.max || TRIAL_MAX_USES) - (t.used || 0));
+      const dead = rem <= 0;
+      const d = document.createElement('div');
+      d.className = 'trial-card' + (dead ? ' used-up' : '');
+      d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="color:#c4b5fd;font-weight:800;">Trial #${idx + 1}</span>
+        <span class="u-badge ${dead ? 'exp' : 'ok'}">${dead ? '🔴 HABIS' : `🟢 ${rem}/${t.max || 3} Cari`}</span>
+      </div>
+      <div class="trial-pw">${t.pass}</div>
+      <div style="font-size:10px;color:#94a3b8;margin-bottom:5px;">User: <strong>TRAYEL</strong> • Dipakai: ${t.used || 0}×</div>
+      <div class="grp">
+        <button class="info" style="padding:3px 6px;font-size:10px;flex:1;" onclick="copyTrialLink(${idx})">🔗 Link</button>
+        <button class="success" style="padding:3px 6px;font-size:10px;flex:1;" onclick="copyTrialCred(${idx})">📋 Kode</button>
+      </div>`;
+      el.appendChild(d);
+    });
+  };
+
+  window.copyTrialCred = function(idx) {
+    const t = getTrials()[idx]; if (!t) return;
+    const rem = Math.max(0, (t.max || TRIAL_MAX_USES) - (t.used || 0));
+    const txt = `Login TRAYEL Gemini\nID: TRAYEL\nPassword: ${t.pass}\nKuota: ${rem}x Pencarian (Khusus 2L & 3L)`;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showAdmToast(`📋 Password Trial #${idx+1} disalin!`));
+  };
+  window.copyTrialLink = function(idx) {
+    const t = getTrials()[idx]; if (!t) return;
+    const url = buildLoginUrl('TRAYEL', t.pass);
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => showAdmToast(`🔗 Link Trial #${idx+1} disalin!`));
+  };
+  window.copyAllTrials = function() {
+    const list = getTrials();
+    if (!list.length) { showAdmToast('⚠️ Buat 3 password trial dulu!'); return; }
+    const lines = list.map((t, i) => `${i+1}. ID: TRAYEL | Pass: ${t.pass} (Sisa ${Math.max(0,(t.max||3)-(t.used||0))}/${t.max||3} cari)`);
+    const txt = 'Daftar Password TRAYEL Gemini (Khusus 2L & 3L):\n' + lines.join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showAdmToast('📋 Semua 3 Password Trial disalin!'));
+  };
+
+  function getActiveTrialObj(pass) {
+    const pUp = (pass || '').trim().toUpperCase();
+    return getTrials().find(t => (t.pass || '').toUpperCase() === pUp) || null;
+  }
+
+  window.consumeTrialSearch = function() {
+    try {
+      const raw = localStorage.getItem(AUTH_SESS_KEY);
+      if (!raw) return true;
+      const sess = JSON.parse(raw);
+      if (!sess.isTrial) return true;
+      const list = getTrials();
+      const idx = list.findIndex(t => (t.pass || '').toUpperCase() === (sess.key || '').toUpperCase());
+      const curUsed = idx >= 0 ? (list[idx].used || 0) : (sess.trialUsed || 0);
+      const maxU = idx >= 0 ? (list[idx].max || TRIAL_MAX_USES) : TRIAL_MAX_USES;
+      if (curUsed >= maxU) {
+        alert('🔒 Kuota TRAYEL Anda (3× pencarian) sudah HABIS! Hubungi Admin untuk akses penuh.');
+        window.doLogout();
+        showAuthErr('Password TRAYEL ini sudah habis 3× pencarian (non-aktif).');
+        return false;
+      }
+      const nextUsed = curUsed + 1;
+      if (idx >= 0) { list[idx].used = nextUsed; saveTrials(list); }
+      sess.trialUsed = nextUsed;
+      localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess));
+      applySessionUI(sess);
+      if (typeof window.syncToGitHub === 'function') window.syncToGitHub(false);
+      return true;
+    } catch (e) { return true; }
+  };
+
 
   function signToken(idUp, expMs) {
     const raw = idUp + '|' + expMs + '|' + AUTH_SECRET;
@@ -4391,6 +4551,13 @@ window.onunhandledrejection = function(e) {
       if (key.trim() === ADMIN_PASS) return { ok: true, isAdmin: true, id: 'ADMIN', expMs: 0 };
       return { ok: false, msg: 'Password Admin salah!' };
     }
+    if (idUp === 'TRAYEL' || idUp === 'TRIAL') {
+      const tr = getActiveTrialObj(kUp);
+      if (!tr) return { ok: false, msg: 'Password TRAYEL tidak terdaftar! Pastikan data sudah sync atau minta kode dari Admin.' };
+      const used = tr.used || 0, maxU = tr.max || TRIAL_MAX_USES;
+      if (used >= maxU) return { ok: false, msg: `Password TRAYEL (${tr.pass}) sudah NON-AKTIF karena sudah dipakai ${maxU}× pencarian.` };
+      return { ok: true, isAdmin: false, isTrial: true, id: 'TRAYEL', expMs: 0, trialUsed: used, trialMax: maxU };
+    }
     const parts = kUp.split('-');
     if (parts.length !== 2) return { ok: false, msg: 'Format Kode Akses tidak valid.' };
     const expSec = parseInt(parts[0], 36);
@@ -4431,6 +4598,7 @@ window.onunhandledrejection = function(e) {
   function applySessionUI(sess) {
     const gate = $('authGate'), up = $('userPill'), ba = $('btnAdmin'), bl = $('btnLogout');
     if (!sess) {
+      document.body.classList.remove('trial-mode');
       if (gate) gate.classList.remove('hidden');
       if (up) up.style.display = 'none';
       if (ba) ba.style.display = 'none';
@@ -4440,7 +4608,20 @@ window.onunhandledrejection = function(e) {
     if (gate) gate.classList.add('hidden');
     if (bl) bl.style.display = 'inline-flex';
     if (ba) ba.style.display = sess.isAdmin ? 'inline-flex' : 'none';
-    if (up) {
+    document.body.classList.toggle('trial-mode', !!sess.isTrial);
+    if (sess.isTrial) {
+      if (state.appMode === 'm12') window.switchAppMode('m3');
+      if ((state.targetN || 3) > 3) window.setTargetN(3);
+      const tr = getActiveTrialObj(sess.key);
+      const used = tr ? (tr.used || 0) : (sess.trialUsed || 0);
+      const maxU = tr ? (tr.max || TRIAL_MAX_USES) : (sess.trialMax || TRIAL_MAX_USES);
+      const rem = Math.max(0, maxU - used);
+      if ($('trialRemTxt')) $('trialRemTxt').textContent = `Sisa: ${rem} / ${maxU} Pencarian`;
+      if (up) {
+        up.style.display = 'inline-flex';
+        up.textContent = `🎁 TRAYEL • Sisa ${rem}/${maxU} Cari (2L & 3L)`;
+      }
+    } else if (up) {
       up.style.display = 'inline-flex';
       if (sess.isAdmin) {
         up.textContent = '👑 ADMIN (Tanpa Batas)';
@@ -4454,6 +4635,7 @@ window.onunhandledrejection = function(e) {
       document.body.classList.add('admin-tab-mode');
       if ($('adminModal')) $('adminModal').classList.add('open');
       renderAdminUsers();
+      renderAdminTrials();
     }
     syncFromGitHub(false);
   }
@@ -4464,7 +4646,7 @@ window.onunhandledrejection = function(e) {
     const res = verifyAccessKey(id, key);
     if (!res.ok) { showAuthErr(res.msg); return; }
     showAuthErr('');
-    const sess = { id: res.id, key: key.trim(), isAdmin: res.isAdmin, expMs: res.expMs };
+    const sess = { id: res.id, key: key.trim().toUpperCase(), isAdmin: res.isAdmin, isTrial: !!res.isTrial, trialUsed: res.trialUsed || 0, trialMax: res.trialMax || TRIAL_MAX_USES, expMs: res.expMs };
     try { localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess)); } catch (e) {}
     applySessionUI(sess);
     syncBoardSize();
@@ -4488,6 +4670,7 @@ window.onunhandledrejection = function(e) {
       closeEditUser();
       loadGhInputs();
       renderAdminUsers();
+      renderAdminTrials();
       return;
     }
     const base = window.location.href.split('?')[0].split('#')[0];
@@ -4498,6 +4681,7 @@ window.onunhandledrejection = function(e) {
       closeEditUser();
       loadGhInputs();
       renderAdminUsers();
+      renderAdminTrials();
     }
   };
   window.closeAdminPanel = function() {
@@ -4850,6 +5034,10 @@ window.onunhandledrejection = function(e) {
       ghFileSha = data.sha || null;
       const db = JSON.parse(b64DecodeUnicode(data.content || 'e30='));
 
+      if (Array.isArray(db.trials) && db.trials.length) {
+        saveTrials(db.trials);
+        renderAdminTrials();
+      }
       if (Array.isArray(db.users) && db.users.length) {
         saveAdminUsers(db.users);
         renderAdminUsers();
@@ -4911,7 +5099,12 @@ window.onunhandledrejection = function(e) {
       const uid = getCurrentUserId();
       const isAdm = (uid === 'ADMIN');
       if (!remoteDb.puzzles || typeof remoteDb.puzzles !== 'object') remoteDb.puzzles = {};
-      if (isAdm) remoteDb.users = getAdminUsers();
+      if (isAdm) {
+        remoteDb.users = getAdminUsers();
+        remoteDb.trials = getTrials();
+      } else if (uid === 'TRAYEL') {
+        remoteDb.trials = getTrials();
+      }
       remoteDb.puzzles[uid] = getCol();
       remoteDb.updatedAt = Date.now();
 
@@ -4936,7 +5129,9 @@ window.onunhandledrejection = function(e) {
     }
   };
 
-  function initAuth() {
+  async function initAuth() {
+    // Tarik daftar trial & user terbaru dari GitHub terlebih dahulu agar login TRAYEL di HP/PC baru langsung dikenali
+    await syncFromGitHub(false);
     // Izinkan tekan Enter di input login
     ['loginId', 'loginKey'].forEach(id => {
       const inp = $(id);
@@ -4950,7 +5145,7 @@ window.onunhandledrejection = function(e) {
       if (uId && uKey) {
         const res = verifyAccessKey(uId, uKey);
         if (res.ok) {
-          const sess = { id: res.id, key: uKey, isAdmin: res.isAdmin, expMs: res.expMs };
+          const sess = { id: res.id, key: uKey.toUpperCase(), isAdmin: res.isAdmin, isTrial: !!res.isTrial, trialUsed: res.trialUsed || 0, trialMax: res.trialMax || TRIAL_MAX_USES, expMs: res.expMs };
           try { localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess)); } catch (e) {}
           applySessionUI(sess);
           return;
