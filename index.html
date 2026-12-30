@@ -244,11 +244,11 @@
   .m12-banner > div:not(.sec) { display: none !important; }
 </style>
 </head>
-<body class="admin-tab-mode">
+<body>
 <div id="errBanner" class="err-banner"></div>
 
 <!-- LAYAR LOGIN -->
-<div id="authGate" class="auth-gate hidden">
+<div id="authGate" class="auth-gate">
   <div class="auth-card">
     <div class="auth-head">
       <div class="auth-logo">♞</div>
@@ -273,7 +273,7 @@
 </div>
 
 <!-- PANEL ADMIN PEMBUAT ID & LIMIT MASA AKTIF -->
-<div id="adminModal" class="admin-modal open">
+<div id="adminModal" class="admin-modal">
   <div class="admin-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <h3 style="font-size:15px;color:#fbbf24;">🔐 Panel Admin — Kelola Member &amp; Sync GitHub</h3>
@@ -284,7 +284,7 @@
         <button class="danger" style="padding:4px 9px;" onclick="closeAdminPanel()">✕ Tutup</button>
       </div>
     </div>
-    <div id="admToast" class="adm-toast">🔥 Data berhasil disimpan ke Firebase!</div>
+    <div id="admToast" class="adm-toast"></div>
 
     <!-- PENGATURAN FIREBASE REALTIME DATABASE (1 ID = 1 HP & TRAYEL REAL-TIME) -->
     <div class="gh-box" style="border-color:rgba(245,158,11,.55);background:linear-gradient(135deg,rgba(245,158,11,.08),rgba(11,18,32,.95));">
@@ -460,9 +460,9 @@
     <span class="pill">⚡ Turbo 0% Template</span>
     <span class="pill amber" id="varPill">✨ Ciptaan #0</span>
     <button id="btnSound" class="active" onclick="toggleSound()">🔊 Suara</button>
-    <span class="pill user-pill" id="userPill" style="display: inline-flex;">👑 ADMIN (Tanpa Batas)</span>
-    <button class="warn" id="btnAdmin" style="display: inline-flex;" onclick="openAdminPanel()">🔐 Admin</button>
-    <button class="danger" id="btnLogout" style="display: inline-flex;" onclick="doLogout()">🚪 Keluar</button>
+    <span class="pill user-pill" id="userPill" style="display:none;">👤 -</span>
+    <button class="warn" id="btnAdmin" style="display:none;" onclick="openAdminPanel()">🔐 Admin</button>
+    <button class="danger" id="btnLogout" style="display:none;" onclick="doLogout()">🚪 Keluar</button>
     <button id="btnDlHtml" class="info" onclick="downloadHtml()">⬇️ Simpan HTML</button>
   </div>
 </header>
@@ -4273,7 +4273,8 @@ window.onunhandledrejection = function(e) {
   window.downloadHtml = function() {
     try {
       const clone = document.documentElement.cloneNode(true);
-      ['boardGrid','badges','filePills','colList','branchBtns'].forEach(id=>{const e=clone.querySelector('#'+id);if(e)e.innerHTML='';});
+      if (typeof cleanCloneForExport === 'function') cleanCloneForExport(clone);
+      else ['boardGrid','badges','filePills','colList','branchBtns'].forEach(id=>{const e=clone.querySelector('#'+id);if(e)e.innerHTML='';});
       const blob = new Blob(['<!DOCTYPE html>\n'+clone.outerHTML], {type:'text/html;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href=url; a.download='index.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -4690,7 +4691,8 @@ window.onunhandledrejection = function(e) {
   function applySessionUI(sess) {
     const gate = $('authGate'), up = $('userPill'), ba = $('btnAdmin'), bl = $('btnLogout');
     if (!sess) {
-      document.body.classList.remove('trial-mode');
+      document.body.classList.remove('trial-mode', 'admin-tab-mode');
+      if ($('adminModal')) $('adminModal').classList.remove('open');
       if (gate) gate.classList.remove('hidden');
       if (up) up.style.display = 'none';
       if (ba) ba.style.display = 'none';
@@ -4728,6 +4730,9 @@ window.onunhandledrejection = function(e) {
       if ($('adminModal')) $('adminModal').classList.add('open');
       renderAdminUsers();
       renderAdminTrials();
+    } else {
+      document.body.classList.remove('admin-tab-mode');
+      if ($('adminModal')) $('adminModal').classList.remove('open');
     }
     syncFromGitHub(false);
   }
@@ -5075,14 +5080,32 @@ window.onunhandledrejection = function(e) {
     if (ok) await fbPush(true);
   };
 
+  function cleanCloneForExport(clone) {
+    ['boardGrid','badges','filePills','colList','branchBtns','admUserList','admTrialList'].forEach(id => {
+      const e = clone.querySelector('#' + id); if (e) e.innerHTML = '';
+    });
+    const bd = clone.querySelector('body');
+    if (bd) bd.classList.remove('admin-tab-mode', 'trial-mode');
+    const am = clone.querySelector('#adminModal');
+    if (am) am.classList.remove('open');
+    const ag = clone.querySelector('#authGate');
+    if (ag) ag.classList.remove('hidden');
+    ['userPill','btnAdmin','btnLogout'].forEach(id => {
+      const e = clone.querySelector('#' + id); if (e) e.style.display = 'none';
+    });
+    ['admOut','admToast','authErr'].forEach(id => {
+      const e = clone.querySelector('#' + id); if (e) e.classList.remove('show');
+    });
+    const eb = clone.querySelector('#admEditBox');
+    if (eb) eb.classList.remove('open');
+  }
+
   window.downloadHtmlWithFb = function() {
     const u = getFbUrl();
     if (!u) { showAdmToast('⚠️ Isi & Simpan URL Firebase dulu sebelum mengunduh index.html!'); return; }
     try {
       const clone = document.documentElement.cloneNode(true);
-      ['boardGrid','badges','filePills','colList','branchBtns','admUserList','admTrialList'].forEach(id => {
-        const e = clone.querySelector('#' + id); if (e) e.innerHTML = '';
-      });
+      cleanCloneForExport(clone);
       let html = '<!DOCTYPE html>\n' + clone.outerHTML;
       html = html.replace(/const FB_DEFAULT_URL = '[^']*';/, "const FB_DEFAULT_URL = '" + u.replace(/'/g, '') + "';");
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
