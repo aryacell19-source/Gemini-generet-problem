@@ -209,6 +209,15 @@
   .adm-preview{background:#111b2e;border:1px solid rgba(56,189,248,.4);border-radius:8px;padding:7px 9px;font-size:11.5px;color:#bae6fd;margin:7px 0}
   .adm-toast{display:none;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.5);color:#6ee7b7;border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:700;margin-bottom:8px;text-align:center}
   .adm-toast.show{display:block}
+  body.admin-tab-mode .wrap{display:none!important}
+  body.admin-tab-mode #adminModal{display:flex!important;position:static;background:transparent;padding:16px;min-height:calc(100vh - 64px);align-items:flex-start}
+  body.admin-tab-mode .admin-box{max-width:860px;max-height:none;width:100%;margin:0 auto;box-shadow:0 12px 36px rgba(0,0,0,.45)}
+  .gh-box{background:#0b1220;border:1px solid rgba(56,189,248,.45);border-radius:11px;padding:11px;margin-bottom:12px}
+  .gh-status{font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
+  .gh-status.ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
+  .gh-status.warn{background:rgba(245,158,11,.18);color:#fde68a;border:1px solid rgba(245,158,11,.45)}
+  .gh-status.err{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+
 
 
   /* === SEMBUNYIKAN SEMUA TULISAN KETERANGAN DI BAWAH PAPAN & BAWAH TOMBOL PENCARIAN === */
@@ -248,11 +257,51 @@
 <!-- PANEL ADMIN PEMBUAT ID & LIMIT MASA AKTIF -->
 <div id="adminModal" class="admin-modal">
   <div class="admin-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <h3 style="font-size:15px;color:#fbbf24;">🔐 Panel Admin — Kelola Member &amp; Masa Aktif</h3>
-      <button class="danger" style="padding:4px 9px;" onclick="closeAdminPanel()">✕ Tutup</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="font-size:15px;color:#fbbf24;">🔐 Panel Admin — Kelola Member &amp; Sync GitHub</h3>
+      <div class="grp">
+        <span id="ghBadgeAdm" class="gh-status warn">☁️ GitHub: Belum Diatur</span>
+        <button class="info" style="padding:4px 9px;" onclick="syncFromGitHub(true)">🔄 Muat GitHub</button>
+        <button class="success" style="padding:4px 9px;" onclick="syncToGitHub(true)">☁️ Simpan ke GitHub</button>
+        <button class="danger" style="padding:4px 9px;" onclick="closeAdminPanel()">✕ Tutup</button>
+      </div>
     </div>
     <div id="admToast" class="adm-toast"></div>
+
+    <!-- PENGATURAN SINKRONISASI GITHUB -->
+    <div class="gh-box">
+      <div class="sec" style="margin-top:0;color:#7dd3fc;">
+        <span>☁️ Sinkronisasi Database GitHub (db_data.json)</span>
+        <button type="button" style="padding:2px 7px;font-size:10.5px;" onclick="toggleGhSettings()">⚙️ Atur / Sembunyikan</button>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">
+        Semua daftar member &amp; problem yang disimpan (Admin &amp; Klien) otomatis tersimpan di file <strong>db_data.json</strong> di repository GitHub Anda, sehingga ganti HP/PC data tetap aman!
+      </div>
+      <div id="ghSettingsBody">
+        <div class="set-grid" style="margin-bottom:6px;">
+          <div class="auth-fld" style="margin:0;">
+            <label>👤 Username GitHub</label>
+            <input id="ghOwner" type="text" placeholder="Otomatis / contoh: koko86">
+          </div>
+          <div class="auth-fld" style="margin:0;">
+            <label>📁 Nama Repository</label>
+            <input id="ghRepo" type="text" placeholder="Otomatis / contoh: gemini-catur">
+          </div>
+          <div class="auth-fld" style="margin:0;">
+            <label>🌿 Branch</label>
+            <input id="ghBranch" type="text" value="main" placeholder="main">
+          </div>
+          <div class="auth-fld" style="margin:0;">
+            <label>🔑 GitHub Token (PAT)</label>
+            <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx">
+          </div>
+        </div>
+        <div class="grp">
+          <button type="button" class="primary" style="padding:7px 12px;font-size:12px;" onclick="saveGhConfig()">💾 Simpan Pengaturan &amp; Tes GitHub</button>
+          <button type="button" class="info" style="padding:7px 11px;font-size:12px;" onclick="syncFromGitHub(true)">📥 Tarik Data dari GitHub</button>
+        </div>
+      </div>
+    </div>
 
     <!-- RINGKASAN STATUS MEMBER -->
     <div class="adm-stats">
@@ -682,7 +731,9 @@
       <div class="sec" style="margin-top:0;color:#7dd3fc;">
         <span>💾 Menu Simpan Problem / Puzzle (<span id="colCount">0</span>)</span>
         <div class="grp">
-          <button style="padding:3px 7px;font-size:10.5px;" onclick="clearSeen()">🔄 Reset Riwayat</button>
+          <span id="ghBadgeCli" class="gh-status warn" style="font-size:10px;padding:2px 6px;">💾 Lokal</span>
+          <button class="info" style="padding:3px 7px;font-size:10.5px;" onclick="syncFromGitHub(true)">☁️ Muat</button>
+          <button style="padding:3px 7px;font-size:10.5px;" onclick="clearSeen()">🔄 Reset</button>
         </div>
       </div>
       <div class="bank-save-row">
@@ -4239,6 +4290,7 @@ window.onunhandledrejection = function(e) {
     if ($('saveTitleInput')) $('saveTitleInput').value = '';
     renderCol();
     setStatus(`💾 Problem "${title}" (${is12 ? 'Maks 12 Langkah' : steps + ' Langkah Mati'}) berhasil disimpan!`, 'ok');
+    if (typeof window.syncToGitHub === 'function') window.syncToGitHub(false);
   };
 
   window.loadCol = function(i) {
@@ -4261,7 +4313,7 @@ window.onunhandledrejection = function(e) {
       }
     }
   };
-  window.delCol = function(i) { const l=getCol(); l.splice(i,1); setCol(l); renderCol(); };
+  window.delCol = function(i) { const l=getCol(); l.splice(i,1); setCol(l); renderCol(); if (typeof window.syncToGitHub === 'function') window.syncToGitHub(false); };
 
   function init() {
     try {
@@ -4397,6 +4449,13 @@ window.onunhandledrejection = function(e) {
         up.textContent = `👤 ${sess.id} • ${fmtRemaining(sess.expMs)} (s/d ${expStr})`;
       }
     }
+    loadGhInputs();
+    if (isAdminTab && sess.isAdmin) {
+      document.body.classList.add('admin-tab-mode');
+      if ($('adminModal')) $('adminModal').classList.add('open');
+      renderAdminUsers();
+    }
+    syncFromGitHub(false);
   }
 
   window.doLogin = function() {
@@ -4418,12 +4477,36 @@ window.onunhandledrejection = function(e) {
   };
 
   let lastGenCred = null, admFilter = 'all', editUserIdx = -1;
+  const isAdminTab = (function() {
+    try { return new URLSearchParams(window.location.search).get('admin') === '1'; } catch (e) { return false; }
+  })();
+
   window.openAdminPanel = function() {
-    if ($('adminModal')) $('adminModal').classList.add('open');
-    closeEditUser();
-    renderAdminUsers();
+    if (isAdminTab) {
+      document.body.classList.add('admin-tab-mode');
+      if ($('adminModal')) $('adminModal').classList.add('open');
+      closeEditUser();
+      loadGhInputs();
+      renderAdminUsers();
+      return;
+    }
+    const base = window.location.href.split('?')[0].split('#')[0];
+    const w = window.open(base + '?admin=1', '_blank');
+    if (!w) {
+      // Fallback jika pop-up diblokir browser
+      if ($('adminModal')) $('adminModal').classList.add('open');
+      closeEditUser();
+      loadGhInputs();
+      renderAdminUsers();
+    }
   };
   window.closeAdminPanel = function() {
+    if (isAdminTab) {
+      window.close();
+      // Jika browser melarang window.close(), arahkan kembali ke halaman utama
+      setTimeout(() => { window.location.href = window.location.href.split('?')[0]; }, 150);
+      return;
+    }
     if ($('adminModal')) $('adminModal').classList.remove('open');
   };
   window.toggleCustomDays = function() {
@@ -4586,6 +4669,7 @@ window.onunhandledrejection = function(e) {
     closeEditUser();
     renderAdminUsers();
     showAdmToast(`✅ Masa aktif ${cred.id} jadi ${remNewD} hari (s/d ${expStr})!`);
+    syncToGitHub(false);
   };
 
   window.generateUserAccess = function() {
@@ -4621,6 +4705,7 @@ window.onunhandledrejection = function(e) {
     if ($('admOut')) $('admOut').classList.add('show');
     if ($('admNewId')) $('admNewId').value = '';
     showAdmToast(`✅ ID ${cred.id} siap (${fmtRemaining(cred.expMs)})!`);
+    syncToGitHub(false);
   };
 
   function buildLoginUrl(id, key) {
@@ -4654,6 +4739,201 @@ window.onunhandledrejection = function(e) {
     if (editUserIdx === idx) closeEditUser();
     renderAdminUsers();
     if (removed) showAdmToast(`🗑️ ID ${removed.id} dihapus dari daftar.`);
+    syncToGitHub(false);
+  };
+
+
+  // ===================== SINKRONISASI CLOUD GITHUB (db_data.json) =====================
+  const GH_CFG_KEY = 'gemini_chess_gh_cfg_v1';
+  const GH_DB_FILE = 'db_data.json';
+  // Opsional: Anda juga bisa isi permanen di sini agar semua HP/PC klien otomatis tersambung
+  const GH_DEFAULT = { owner: '', repo: '', branch: 'main', token: '' };
+  let ghFileSha = null;
+
+  function detectGhFromUrl() {
+    try {
+      const h = window.location.hostname || '', p = window.location.pathname || '';
+      if (h.endsWith('.github.io')) {
+        const owner = h.replace('.github.io', '');
+        const segs = p.split('/').filter(Boolean);
+        const repo = segs.length > 0 ? segs[0] : (owner + '.github.io');
+        return { owner, repo };
+      }
+    } catch (e) {}
+    return { owner: '', repo: '' };
+  }
+
+  function getGhConfig() {
+    const det = detectGhFromUrl();
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}') || {}; } catch (e) {}
+    return {
+      owner: (saved.owner || GH_DEFAULT.owner || det.owner || '').trim(),
+      repo: (saved.repo || GH_DEFAULT.repo || det.repo || '').trim(),
+      branch: (saved.branch || GH_DEFAULT.branch || 'main').trim(),
+      token: (saved.token || GH_DEFAULT.token || '').trim()
+    };
+  }
+
+  function loadGhInputs() {
+    const cfg = getGhConfig();
+    if ($('ghOwner')) $('ghOwner').value = cfg.owner;
+    if ($('ghRepo')) $('ghRepo').value = cfg.repo;
+    if ($('ghBranch')) $('ghBranch').value = cfg.branch || 'main';
+    if ($('ghToken')) $('ghToken').value = cfg.token;
+    updateGhBadges(cfg.owner && cfg.repo ? (cfg.token ? 'ok' : 'warn') : 'warn',
+      cfg.owner && cfg.repo ? (cfg.token ? '☁️ GitHub Siap' : '☁️ Baca Saja (Isi Token)') : '☁️ GitHub: Belum Diatur');
+  }
+
+  function updateGhBadges(kind, txt) {
+    ['ghBadgeAdm', 'ghBadgeCli'].forEach(id => {
+      const el = $(id); if (!el) return;
+      el.className = 'gh-status ' + (kind || 'warn');
+      el.textContent = txt;
+    });
+  }
+
+  window.toggleGhSettings = function() {
+    const b = $('ghSettingsBody');
+    if (b) b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  };
+
+  window.saveGhConfig = function() {
+    const cfg = {
+      owner: ($('ghOwner') ? $('ghOwner').value : '').trim(),
+      repo: ($('ghRepo') ? $('ghRepo').value : '').trim(),
+      branch: ($('ghBranch') ? $('ghBranch').value : 'main').trim() || 'main',
+      token: ($('ghToken') ? $('ghToken').value : '').trim()
+    };
+    if (!cfg.owner || !cfg.repo) { showAdmToast('⚠️ Isi Username & Nama Repository GitHub!'); return; }
+    try { localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+    showAdmToast('🔄 Menguji koneksi & menarik data dari GitHub...');
+    syncFromGitHub(true).then(ok => {
+      if (ok && cfg.token) syncToGitHub(true);
+    });
+  };
+
+  function b64EncodeUnicode(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function b64DecodeUnicode(str) {
+    return decodeURIComponent(escape(atob(str.replace(/\s/g, ''))));
+  }
+
+  function getCurrentUserId() {
+    try {
+      const raw = localStorage.getItem(AUTH_SESS_KEY);
+      if (raw) return (JSON.parse(raw).id || 'GUEST').toUpperCase();
+    } catch (e) {}
+    return 'GUEST';
+  }
+
+  window.syncFromGitHub = async function(notify) {
+    const cfg = getGhConfig();
+    if (!cfg.owner || !cfg.repo) {
+      if (notify) showAdmToast('⚠️ Atur Username & Repo GitHub terlebih dahulu.');
+      return false;
+    }
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${GH_DB_FILE}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
+    try {
+      const r = await fetch(url, { headers });
+      if (r.status === 404) {
+        ghFileSha = null;
+        updateGhBadges(cfg.token ? 'ok' : 'warn', cfg.token ? '☁️ GitHub Siap (Baru)' : '☁️ Belum ada db_data.json');
+        if (notify) showAdmToast('ℹ️ File db_data.json belum ada. Klik Simpan ke GitHub untuk membuatnya.');
+        return true;
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      ghFileSha = data.sha || null;
+      const db = JSON.parse(b64DecodeUnicode(data.content || 'e30='));
+
+      if (Array.isArray(db.users) && db.users.length) {
+        saveAdminUsers(db.users);
+        renderAdminUsers();
+        // Perbarui sesi aktif jika admin memperpanjang masa aktif user di GitHub!
+        try {
+          const sRaw = localStorage.getItem(AUTH_SESS_KEY);
+          if (sRaw) {
+            const sess = JSON.parse(sRaw);
+            if (!sess.isAdmin) {
+              const found = db.users.find(u => u.id === sess.id);
+              if (found && found.expMs > sess.expMs) {
+                sess.expMs = found.expMs; sess.key = found.key;
+                localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess));
+                applySessionUI(sess);
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      const uid = getCurrentUserId();
+      if (db.puzzles && Array.isArray(db.puzzles[uid])) {
+        setCol(db.puzzles[uid]);
+        renderCol();
+      }
+      updateGhBadges(cfg.token ? 'ok' : 'warn', cfg.token ? '☁️ Tersinkron GitHub' : '☁️ Terbaca dari GitHub');
+      if (notify) showAdmToast('✅ Data berhasil dimuat dari GitHub!');
+      return true;
+    } catch (err) {
+      updateGhBadges('err', '⚠️ Gagal Sync GitHub');
+      if (notify) showAdmToast('⚠️ Gagal muat dari GitHub: ' + err.message);
+      return false;
+    }
+  };
+
+  window.syncToGitHub = async function(notify) {
+    const cfg = getGhConfig();
+    if (!cfg.owner || !cfg.repo || !cfg.token) {
+      if (notify) showAdmToast('⚠️ Isi Username, Repo, & GitHub Token untuk menyimpan ke GitHub.');
+      return false;
+    }
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${GH_DB_FILE}`;
+    const headers = {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + cfg.token,
+      'Content-Type': 'application/json'
+    };
+    try {
+      // Ambil versi terbaru dulu agar tidak menimpa data user lain
+      let remoteDb = { users: [], puzzles: {} };
+      const gr = await fetch(url + `?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, { headers });
+      if (gr.ok) {
+        const gData = await gr.json();
+        ghFileSha = gData.sha || null;
+        try { remoteDb = JSON.parse(b64DecodeUnicode(gData.content || 'e30=')); } catch (e) {}
+      } else if (gr.status === 404) {
+        ghFileSha = null;
+      }
+
+      const uid = getCurrentUserId();
+      const isAdm = (uid === 'ADMIN');
+      if (!remoteDb.puzzles || typeof remoteDb.puzzles !== 'object') remoteDb.puzzles = {};
+      if (isAdm) remoteDb.users = getAdminUsers();
+      remoteDb.puzzles[uid] = getCol();
+      remoteDb.updatedAt = Date.now();
+
+      const body = {
+        message: `Sync data ${uid} (${new Date().toLocaleString('id-ID')})`,
+        content: b64EncodeUnicode(JSON.stringify(remoteDb, null, 2)),
+        branch: cfg.branch
+      };
+      if (ghFileSha) body.sha = ghFileSha;
+
+      const pr = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(body) });
+      if (!pr.ok) throw new Error('HTTP ' + pr.status);
+      const pData = await pr.json();
+      if (pData && pData.content && pData.content.sha) ghFileSha = pData.content.sha;
+      updateGhBadges('ok', '☁️ Tersimpan di GitHub');
+      if (notify) showAdmToast('☁️ Semua data berhasil disimpan ke GitHub!');
+      return true;
+    } catch (err) {
+      updateGhBadges('err', '⚠️ Gagal Simpan GitHub');
+      if (notify) showAdmToast('⚠️ Gagal simpan ke GitHub: ' + err.message);
+      return false;
+    }
   };
 
   function initAuth() {
