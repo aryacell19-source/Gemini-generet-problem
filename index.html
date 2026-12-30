@@ -202,6 +202,7 @@
   .u-badge.ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
   .u-badge.soon{background:rgba(245,158,11,.2);color:#fde68a;border:1px solid rgba(245,158,11,.5)}
   .u-badge.exp{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+  .u-badge.dev{background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.42)}
   .adm-edit-box{display:none;background:#0b1220;border:1px solid #f59e0b;border-radius:11px;padding:11px;margin-top:10px}
   .adm-edit-box.open{display:block}
   .adm-qbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}
@@ -285,6 +286,26 @@
       </div>
     </div>
     <div id="admToast" class="adm-toast"></div>
+
+    <!-- PENGATURAN FIREBASE REALTIME DATABASE (1 ID = 1 HP & TRAYEL REAL-TIME) -->
+    <div class="gh-box" style="border-color:rgba(245,158,11,.55);background:linear-gradient(135deg,rgba(245,158,11,.08),rgba(11,18,32,.95));">
+      <div class="sec" style="margin-top:0;color:#fde68a;">
+        <span>🔥 Jalur Firebase Realtime DB (Wajib untuk 1 ID = 1 HP &amp; Trial Real-Time)</span>
+        <span id="fbBadgeAdm" class="gh-status warn">🔥 Firebase: Belum Diatur</span>
+      </div>
+      <div style="font-size:11px;color:#cbd5e1;margin-bottom:6px;">
+        Tempel link <strong>Firebase Realtime Database</strong> Anda di sini agar HP klien otomatis mengunci <strong>1 ID = 1 HP</strong>, kuota <strong>3× TRAYEL</strong>, &amp; simpan problem tanpa perlu token GitHub di HP klien!
+      </div>
+      <div class="auth-fld" style="margin-bottom:6px;">
+        <label>🔗 URL Firebase Realtime Database</label>
+        <input id="fbUrlInput" type="text" placeholder="Contoh: https://proyek-anda-default-rtdb.asia-southeast1.firebasedatabase.app">
+      </div>
+      <div class="grp">
+        <button type="button" class="primary" style="padding:7px 12px;font-size:12px;" onclick="saveFbConfig()">🔥 Simpan &amp; Tes Firebase</button>
+        <button type="button" class="info" style="padding:7px 11px;font-size:12px;" onclick="syncFromCloud(true)">📥 Tarik Data Cloud</button>
+        <button type="button" class="success" style="padding:7px 11px;font-size:12px;" onclick="downloadHtmlWithFb()">⬇️ Unduh index.html (Bawa Link Firebase)</button>
+      </div>
+    </div>
 
     <!-- PENGATURAN SINKRONISASI GITHUB -->
     <div class="gh-box">
@@ -4390,6 +4411,78 @@ window.onunhandledrejection = function(e) {
   const AUTH_HIST_KEY = 'gemini_chess_admin_users_v1';
   const AUTH_CLOCK_KEY = 'gemini_chess_last_ts_v1';
   const AUTH_TRIALS_KEY = 'gemini_chess_trials_v1';
+  const AUTH_LOCKS_KEY = 'gemini_chess_locks_v1';
+  const AUTH_DEVID_KEY = 'gemini_chess_devid_v1';
+
+  function getMyDeviceId() {
+    let id = '';
+    try { id = localStorage.getItem(AUTH_DEVID_KEY) || ''; } catch (e) {}
+    if (!id) {
+      id = 'DEV-' + randCode(8) + '-' + (Date.now().toString(36).toUpperCase().slice(-4));
+      try { localStorage.setItem(AUTH_DEVID_KEY, id); } catch (e) {}
+    }
+    return id;
+  }
+
+  function getMyDeviceLabel() {
+    const ua = navigator.userAgent || '';
+    const os = /Android/i.test(ua) ? 'Android' : (/iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad' : (/Windows/i.test(ua) ? 'Windows PC' : (/Mac/i.test(ua) ? 'Mac' : 'Perangkat')));
+    const br = /Edg/i.test(ua) ? 'Edge' : (/Chrome/i.test(ua) ? 'Chrome' : (/Safari/i.test(ua) ? 'Safari' : (/Firefox/i.test(ua) ? 'Firefox' : 'Browser')));
+    return os + ' • ' + br;
+  }
+
+  function getLocks() {
+    try {
+      const obj = JSON.parse(localStorage.getItem(AUTH_LOCKS_KEY) || '{}');
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function saveLocks(obj) {
+    try { localStorage.setItem(AUTH_LOCKS_KEY, JSON.stringify(obj || {})); } catch (e) {}
+  }
+
+  function checkAndClaimDeviceLock(idUp) {
+    if (idUp === 'ADMIN' || idUp === 'TRAYEL' || idUp === 'TRIAL') return { ok: true };
+    const locks = getLocks();
+    const myDev = getMyDeviceId();
+    const cur = locks[idUp];
+    if (cur && cur.deviceId && cur.deviceId !== myDev) {
+      return {
+        ok: false,
+        msg: `ID ${idUp} sedang AKTIF di perangkat lain (${cur.label || 'HP/PC lain'}). 1 ID hanya bisa dipakai 1 perangkat aktif! Keluar (Logout) dari perangkat lama dulu, atau minta Admin klik 🔓 Reset HP.`
+      };
+    }
+    locks[idUp] = {
+      deviceId: myDev,
+      label: getMyDeviceLabel(),
+      lockedAt: cur && cur.lockedAt ? cur.lockedAt : Date.now(),
+      lastSeen: Date.now()
+    };
+    saveLocks(locks);
+    return { ok: true };
+  }
+
+  function releaseMyDeviceLock(idUp) {
+    if (!idUp || idUp === 'ADMIN' || idUp === 'TRAYEL') return;
+    const locks = getLocks();
+    const myDev = getMyDeviceId();
+    if (locks[idUp] && locks[idUp].deviceId === myDev) {
+      delete locks[idUp];
+      saveLocks(locks);
+    }
+  }
+
+  window.resetUserDevice = function(idx) {
+    const list = getAdminUsers(), u = list[idx];
+    if (!u) return;
+    const locks = getLocks();
+    delete locks[u.id];
+    saveLocks(locks);
+    renderAdminUsers();
+    showAdmToast(`🔓 Kunci HP untuk ${u.id} berhasil direset! Member sekarang bisa login di HP baru.`);
+    if (typeof window.syncToGitHub === 'function') window.syncToGitHub(false);
+  };
+
   const TRIAL_MAX_USES = 3;
 
   function getTrials() {
@@ -4640,19 +4733,28 @@ window.onunhandledrejection = function(e) {
     syncFromGitHub(false);
   }
 
-  window.doLogin = function() {
+  window.doLogin = async function() {
     const id = $('loginId') ? $('loginId').value : '';
     const key = $('loginKey') ? $('loginKey').value : '';
+    await syncFromGitHub(false);
     const res = verifyAccessKey(id, key);
     if (!res.ok) { showAuthErr(res.msg); return; }
+    if (!res.isAdmin && !res.isTrial) {
+      const lk = checkAndClaimDeviceLock(res.id);
+      if (!lk.ok) { showAuthErr(lk.msg); return; }
+    }
     showAuthErr('');
     const sess = { id: res.id, key: key.trim().toUpperCase(), isAdmin: res.isAdmin, isTrial: !!res.isTrial, trialUsed: res.trialUsed || 0, trialMax: res.trialMax || TRIAL_MAX_USES, expMs: res.expMs };
     try { localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess)); } catch (e) {}
     applySessionUI(sess);
     syncBoardSize();
+    if (!res.isAdmin && !res.isTrial) syncToGitHub(false);
   };
 
   window.doLogout = function() {
+    const uid = getCurrentUserId();
+    releaseMyDeviceLock(uid);
+    if (uid && uid !== 'ADMIN' && uid !== 'TRAYEL' && uid !== 'GUEST') syncToGitHub(false);
     try { localStorage.removeItem(AUTH_SESS_KEY); } catch (e) {}
     if ($('loginKey')) $('loginKey').value = '';
     applySessionUI(null);
@@ -4754,12 +4856,16 @@ window.onunhandledrejection = function(e) {
       const badgeCls = !isAct ? 'exp' : (isSoon ? 'soon' : 'ok');
       const badgeLbl = !isAct ? '🔴 HABIS' : (isSoon ? '🟠 SEGERA HABIS' : '🟢 AKTIF');
 
+      const lk = getLocks()[u.id];
+      const devHtml = lk
+        ? `<span class="u-badge dev" style="margin-left:4px;">📱 ${lk.label || '1 HP Aktif'}</span>`
+        : `<span style="font-size:10px;color:#64748b;margin-left:5px;">(Belum login)</span>`;
       const d = document.createElement('div');
       d.className = 'user-row' + (!isAct ? ' is-exp' : (isSoon ? ' is-soon' : ''));
       d.innerHTML = `<div class="user-row-top">
         <div>
           <strong style="color:#fde68a;font-size:12.5px;">${u.id}</strong>
-          <span class="u-badge ${badgeCls}" style="margin-left:5px;">${badgeLbl}</span>
+          <span class="u-badge ${badgeCls}" style="margin-left:5px;">${badgeLbl}</span>${devHtml}
           <div style="font-size:11px;color:${!isAct ? '#fca5a5' : (isSoon ? '#fde68a' : '#6ee7b7')};font-weight:700;margin-top:2px;">
             ⏳ ${remTxt} <span style="color:#94a3b8;font-weight:400;">(s/d ${expStr})</span>
           </div>
@@ -4767,6 +4873,7 @@ window.onunhandledrejection = function(e) {
         </div>
         <div class="grp">
           <button class="warn" style="padding:4px 8px;font-size:10.5px;" onclick="openEditUser(${idx})">✏️ Edit / +Hari</button>
+          ${lk ? `<button class="info" style="padding:4px 7px;font-size:10.5px;" onclick="resetUserDevice(${idx})" title="Lepas kunci HP agar member bisa pindah HP">🔓 Reset HP</button>` : ''}
           <button class="info" style="padding:4px 7px;font-size:10.5px;" onclick="copyHistLink(${idx})">🔗 Link</button>
           <button class="success" style="padding:4px 7px;font-size:10.5px;" onclick="copyHistCred(${idx})">📋</button>
           <button class="danger" style="padding:4px 7px;font-size:10.5px;" onclick="delAdminUser(${idx})">✕</button>
@@ -4927,6 +5034,153 @@ window.onunhandledrejection = function(e) {
   };
 
 
+  // ===================== JALUR FIREBASE REALTIME DATABASE (REST API) =====================
+  const FB_CFG_KEY = 'gemini_chess_fb_url_v1';
+  const FB_DEFAULT_URL = ''; // Otomatis terisi saat Anda klik "Unduh index.html (Bawa Link Firebase)" di Panel Admin
+  const FB_NODE = 'gemini_chess_db';
+
+  function cleanFbUrl(u) {
+    return (u || '').trim().replace(/\/+$/, '');
+  }
+
+  function getFbUrl() {
+    let saved = '';
+    try { saved = localStorage.getItem(FB_CFG_KEY) || ''; } catch (e) {}
+    return cleanFbUrl(saved || FB_DEFAULT_URL || '');
+  }
+
+  function loadFbInput() {
+    const u = getFbUrl();
+    if ($('fbUrlInput')) $('fbUrlInput').value = u;
+    updateFbBadge(u ? 'ok' : 'warn', u ? '🔥 Firebase Siap' : '🔥 Firebase: Belum Diatur');
+  }
+
+  function updateFbBadge(kind, txt) {
+    const el = $('fbBadgeAdm');
+    if (el) { el.className = 'gh-status ' + (kind || 'warn'); el.textContent = txt; }
+    if (getFbUrl()) {
+      const cli = $('ghBadgeCli');
+      if (cli) { cli.className = 'gh-status ' + (kind || 'ok'); cli.textContent = txt.replace('Firebase', 'Cloud'); }
+    }
+  }
+
+  window.saveFbConfig = async function() {
+    const u = cleanFbUrl($('fbUrlInput') ? $('fbUrlInput').value : '');
+    if (!u || !/^https?:\/\//i.test(u)) {
+      showAdmToast('⚠️ Masukkan URL Firebase yang valid (diawali https://...)');
+      return;
+    }
+    try { localStorage.setItem(FB_CFG_KEY, u); } catch (e) {}
+    showAdmToast('🔄 Menguji koneksi Firebase...');
+    const ok = await fbPull(true);
+    if (ok) await fbPush(true);
+  };
+
+  window.downloadHtmlWithFb = function() {
+    const u = getFbUrl();
+    if (!u) { showAdmToast('⚠️ Isi & Simpan URL Firebase dulu sebelum mengunduh index.html!'); return; }
+    try {
+      const clone = document.documentElement.cloneNode(true);
+      ['boardGrid','badges','filePills','colList','branchBtns','admUserList','admTrialList'].forEach(id => {
+        const e = clone.querySelector('#' + id); if (e) e.innerHTML = '';
+      });
+      let html = '<!DOCTYPE html>\n' + clone.outerHTML;
+      html = html.replace(/const FB_DEFAULT_URL = '[^']*';/, "const FB_DEFAULT_URL = '" + u.replace(/'/g, '') + "';");
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'index.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showAdmToast('⬇️ index.html (sudah terisi jalur Firebase) berhasil diunduh! Upload ke GitHub.');
+    } catch (e) { showAdmToast('⚠️ Gagal mengunduh file.'); }
+  };
+
+  async function fbPull(notify) {
+    const base = getFbUrl();
+    if (!base) return false;
+    try {
+      const r = await fetch(`${base}/${FB_NODE}.json?t=${Date.now()}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const db = await r.json();
+      if (db && typeof db === 'object') {
+        if (db.locks && typeof db.locks === 'object') saveLocks(db.locks);
+        if (Array.isArray(db.trials) && db.trials.length) { saveTrials(db.trials); renderAdminTrials(); }
+        if (Array.isArray(db.users) && db.users.length) {
+          saveAdminUsers(db.users);
+          renderAdminUsers();
+          try {
+            const sRaw = localStorage.getItem(AUTH_SESS_KEY);
+            if (sRaw) {
+              const sess = JSON.parse(sRaw);
+              if (!sess.isAdmin && !sess.isTrial) {
+                const found = db.users.find(u => u.id === sess.id);
+                if (found && found.expMs > sess.expMs) {
+                  sess.expMs = found.expMs; sess.key = found.key;
+                  localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess));
+                  applySessionUI(sess);
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        const uid = getCurrentUserId();
+        if (db.puzzles && Array.isArray(db.puzzles[uid])) {
+          setCol(db.puzzles[uid]);
+          renderCol();
+        }
+      }
+      updateFbBadge('ok', '🔥 Firebase Aktif');
+      if (notify) showAdmToast('✅ Data berhasil dimuat dari Firebase!');
+      return true;
+    } catch (err) {
+      updateFbBadge('err', '⚠️ Gagal Firebase');
+      if (notify) showAdmToast('⚠️ Gagal terhubung ke Firebase: ' + err.message);
+      return false;
+    }
+  }
+
+  async function fbPush(notify) {
+    const base = getFbUrl();
+    if (!base) return false;
+    const uid = getCurrentUserId();
+    const isAdm = (uid === 'ADMIN');
+    try {
+      const tasks = [];
+      if (isAdm) {
+        tasks.push(fetch(`${base}/${FB_NODE}/users.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getAdminUsers()) }));
+        tasks.push(fetch(`${base}/${FB_NODE}/trials.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getTrials()) }));
+        tasks.push(fetch(`${base}/${FB_NODE}/locks.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getLocks()) }));
+      } else if (uid === 'TRAYEL') {
+        tasks.push(fetch(`${base}/${FB_NODE}/trials.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getTrials()) }));
+      } else if (uid !== 'GUEST') {
+        const myLk = getLocks()[uid];
+        if (myLk) {
+          tasks.push(fetch(`${base}/${FB_NODE}/locks/${encodeURIComponent(uid)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(myLk) }));
+        } else {
+          tasks.push(fetch(`${base}/${FB_NODE}/locks/${encodeURIComponent(uid)}.json`, { method: 'DELETE' }));
+        }
+      }
+      if (uid !== 'GUEST') {
+        tasks.push(fetch(`${base}/${FB_NODE}/puzzles/${encodeURIComponent(uid)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getCol()) }));
+      }
+      const resAll = await Promise.all(tasks);
+      if (resAll.some(r => !r.ok)) throw new Error('HTTP ' + resAll.find(r => !r.ok).status);
+      updateFbBadge('ok', '🔥 Tersimpan Firebase');
+      if (notify) showAdmToast('🔥 Data berhasil disimpan ke Firebase!');
+      return true;
+    } catch (err) {
+      updateFbBadge('err', '⚠️ Gagal Simpan FB');
+      if (notify) showAdmToast('⚠️ Gagal simpan ke Firebase: ' + err.message);
+      return false;
+    }
+  }
+
+  window.syncFromCloud = async function(notify) {
+    let ok = false;
+    if (getFbUrl()) ok = await fbPull(notify);
+    if (!ok) ok = await syncFromGitHub(notify);
+    return ok;
+  };
+
   // ===================== SINKRONISASI CLOUD GITHUB (db_data.json) =====================
   const GH_CFG_KEY = 'gemini_chess_gh_cfg_v1';
   const GH_DB_FILE = 'db_data.json';
@@ -4960,6 +5214,7 @@ window.onunhandledrejection = function(e) {
   }
 
   function loadGhInputs() {
+    loadFbInput();
     const cfg = getGhConfig();
     if ($('ghOwner')) $('ghOwner').value = cfg.owner;
     if ($('ghRepo')) $('ghRepo').value = cfg.repo;
@@ -5013,6 +5268,10 @@ window.onunhandledrejection = function(e) {
   }
 
   window.syncFromGitHub = async function(notify) {
+    if (getFbUrl()) {
+      const fbOk = await fbPull(notify);
+      if (fbOk && !notify) return true;
+    }
     const cfg = getGhConfig();
     if (!cfg.owner || !cfg.repo) {
       if (notify) showAdmToast('⚠️ Atur Username & Repo GitHub terlebih dahulu.');
@@ -5034,6 +5293,9 @@ window.onunhandledrejection = function(e) {
       ghFileSha = data.sha || null;
       const db = JSON.parse(b64DecodeUnicode(data.content || 'e30='));
 
+      if (db.locks && typeof db.locks === 'object') {
+        saveLocks(db.locks);
+      }
       if (Array.isArray(db.trials) && db.trials.length) {
         saveTrials(db.trials);
         renderAdminTrials();
@@ -5073,6 +5335,7 @@ window.onunhandledrejection = function(e) {
   };
 
   window.syncToGitHub = async function(notify) {
+    if (getFbUrl()) await fbPush(notify);
     const cfg = getGhConfig();
     if (!cfg.owner || !cfg.repo || !cfg.token) {
       if (notify) showAdmToast('⚠️ Isi Username, Repo, & GitHub Token untuk menyimpan ke GitHub.');
@@ -5099,11 +5362,17 @@ window.onunhandledrejection = function(e) {
       const uid = getCurrentUserId();
       const isAdm = (uid === 'ADMIN');
       if (!remoteDb.puzzles || typeof remoteDb.puzzles !== 'object') remoteDb.puzzles = {};
+      if (!remoteDb.locks || typeof remoteDb.locks !== 'object') remoteDb.locks = {};
       if (isAdm) {
         remoteDb.users = getAdminUsers();
         remoteDb.trials = getTrials();
+        remoteDb.locks = getLocks();
       } else if (uid === 'TRAYEL') {
         remoteDb.trials = getTrials();
+      } else if (uid !== 'GUEST') {
+        const myLk = getLocks()[uid];
+        if (myLk) remoteDb.locks[uid] = myLk;
+        else delete remoteDb.locks[uid];
       }
       remoteDb.puzzles[uid] = getCol();
       remoteDb.updatedAt = Date.now();
@@ -5145,9 +5414,19 @@ window.onunhandledrejection = function(e) {
       if (uId && uKey) {
         const res = verifyAccessKey(uId, uKey);
         if (res.ok) {
+          if (!res.isAdmin && !res.isTrial) {
+            const lk = checkAndClaimDeviceLock(res.id);
+            if (!lk.ok) {
+              if ($('loginId')) $('loginId').value = uId;
+              showAuthErr(lk.msg);
+              applySessionUI(null);
+              return;
+            }
+          }
           const sess = { id: res.id, key: uKey.toUpperCase(), isAdmin: res.isAdmin, isTrial: !!res.isTrial, trialUsed: res.trialUsed || 0, trialMax: res.trialMax || TRIAL_MAX_USES, expMs: res.expMs };
           try { localStorage.setItem(AUTH_SESS_KEY, JSON.stringify(sess)); } catch (e) {}
           applySessionUI(sess);
+          if (!res.isAdmin && !res.isTrial) syncToGitHub(false);
           return;
         } else {
           if ($('loginId')) $('loginId').value = uId;
@@ -5164,7 +5443,18 @@ window.onunhandledrejection = function(e) {
       if (raw) {
         const sess = JSON.parse(raw);
         const res = verifyAccessKey(sess.id, sess.key);
-        if (res.ok) { applySessionUI(sess); return; }
+        if (res.ok) {
+          if (!res.isAdmin && !res.isTrial) {
+            const lk = checkAndClaimDeviceLock(res.id);
+            if (!lk.ok) {
+              localStorage.removeItem(AUTH_SESS_KEY);
+              showAuthErr(lk.msg);
+              applySessionUI(null);
+              return;
+            }
+          }
+          applySessionUI(sess); return;
+        }
         localStorage.removeItem(AUTH_SESS_KEY);
         showAuthErr(res.msg);
       }
